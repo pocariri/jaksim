@@ -13,6 +13,11 @@ Nginx의 `/api` 프록시를 그대로 타며, 로그인 없이 열 수 있다.
 - 모든 주소는 `/api`로 시작한다. 요청과 응답 본문은 JSON(사진 올리기만 `multipart/form-data`).
 - 로그인은 세션 쿠키로 유지한다. 프론트엔드는 같은 주소에서 요청하므로 따로 붙일 것이 없다.
 - 날짜는 `YYYY-MM-DD`, 시각은 ISO 8601(`+09:00`), 금액은 원 단위 정수.
+- 모든 id(`id`, `membershipId`, `certificationId`, `fineId` 등)는 숫자다.
+- 이름 뒤에 `?`가 붙은 필드는 값이 없을 때 필드를 빼지 않고 `null`로 내려 준다. `fineCap`도 상한이 없으면 `null`이다.
+- 역할을 뜻하는 필드(`myRole`, `Member.role`, `Board.rows[].role`)의 값은 모두 `OWNER` / `MEMBER`다.
+- `Certification.status`의 값은 `APPROVED` / `REJECTED`다.
+- `inviteCode`는 방장뿐 아니라 모든 구성원에게 내려 준다(FR-007).
 - 오류 응답: `{ "code": "INVITE_CODE_NOT_FOUND", "message": "초대 코드가 올바르지 않아요." }`
   `message`는 화면에 그대로 보여 줄 수 있는 한국어 문장이다.
 
@@ -42,7 +47,7 @@ Nginx의 `/api` 프록시를 그대로 타며, 로그인 없이 열 수 있다.
 |---|---|---|---|
 | GET `/api/groups` | 없음 | 200 `GroupSummary[]` | 내가 속한 그룹 |
 | POST `/api/groups` | `{goal, startDate, endDate, dailyFine, fineCap?}` | 201 `GroupDetail` | 만든 사람이 방장 |
-| POST `/api/groups/join` | `{inviteCode}` | 200 `GroupDetail` | 이미 구성원이면 그대로 200. 없는 코드 404, 종료·정원 초과 409 |
+| POST `/api/groups/join` | `{inviteCode}` | 200 `GroupDetail` | 이미 구성원이면 그대로 200. 없는 코드 404 `INVITE_CODE_NOT_FOUND`, 종료일이 지난 그룹 409 `GROUP_ENDED`, 20명이 찬 그룹 409 `GROUP_FULL` |
 | GET `/api/groups/{groupId}` | 없음 | 200 `GroupDetail` | 구성원만 |
 
 - `GroupSummary` = `{ id, goal, startDate, endDate, phase, myRole, memberCount }`
@@ -50,6 +55,10 @@ Nginx의 `/api` 프록시를 그대로 타며, 로그인 없이 열 수 있다.
 - `Member` = `{ membershipId, displayName, role, joinedDate }`
 - `phase` = `UPCOMING`(시작 전) / `ACTIVE`(기간 중) / `GRACE`(종료 다음 날, 반려·면제 처리만 가능) / `CLOSED`
 - `myRole` = `OWNER` / `MEMBER`
+- 내 그룹 목록은 최근에 참여한 순, `members`는 참여한 순으로 내려 준다.
+- 없는 그룹은 404 `NOT_FOUND`, 구성원이나 방장이 아니면 403 `FORBIDDEN`이다(이후 모든 그룹 API 공통).
+- 비밀번호는 8~64자다(저장 방식인 BCrypt가 72바이트까지만 받는다).
+- `POST /api/auth/logout`은 로그인한 상태에서만 부를 수 있다(아니면 401).
 
 ## 폰 화면
 

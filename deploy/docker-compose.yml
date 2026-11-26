@@ -1,0 +1,65 @@
+# 로컬과 EC2에서 함께 쓴다.
+#   전체 실행:  docker compose -f deploy/docker-compose.yml up -d --build
+#   DB만 실행:  docker compose -f deploy/docker-compose.yml up -d mysql
+# 값은 deploy/.env 에서 읽는다 (deploy/.env.example 참고).
+name: jaksim
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?deploy/.env 에 MYSQL_ROOT_PASSWORD 가 필요합니다}
+      MYSQL_DATABASE: jaksim
+      MYSQL_USER: jaksim
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?deploy/.env 에 MYSQL_PASSWORD 가 필요합니다}
+      TZ: Asia/Seoul
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+09:00
+    ports:
+      # 개발 중 bootRun 이 붙을 수 있게 이 컴퓨터 안에서만 연다.
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -ujaksim -p$$MYSQL_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ../backend
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/jaksim
+      DB_USERNAME: jaksim
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+      ADMIN_KEY: ${ADMIN_KEY:?deploy/.env 에 ADMIN_KEY 가 필요합니다}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?deploy/.env 에 DEMO_PASSWORD 가 필요합니다}
+      PHOTO_DIR: /data/photos
+      TZ: Asia/Seoul
+    ports:
+      # 운영자 명령(/api/admin)용. 이 컴퓨터 안에서만 열고 바깥에는 열지 않는다.
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - photo-data:/data/photos
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+  nginx:
+    build:
+      context: ..
+      dockerfile: deploy/frontend.Dockerfile
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  mysql-data:
+  photo-data:

@@ -9,8 +9,9 @@ description: "작심내기 구현 작업 목록"
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/api.md, quickstart.md
 
-**Tests**: 헌법 IV에 따라 벌금·상한·반려·면제·순위 규칙에만 자동 테스트 작업을 둔다. 화면과 그 밖의 API는
-quickstart.md의 손 검증으로 확인한다.
+**Tests**: 헌법 IV에 따라 벌금·상한·반려·면제·순위 규칙에는 자동 테스트 작업을 따로 둔다. 여기에 더해 사장님 지시(2026-11-26)로
+**백엔드의 모든 작업은 TDD로 한다**(실패하는 테스트를 먼저 쓰고, 실패를 확인한 뒤 구현). 설정 파일과 프로젝트 생성은 예외다.
+프론트엔드는 자동 테스트 없이 타입 검사·빌드와 quickstart.md의 손 검증으로 확인한다.
 
 **Organization**: 명세의 User Story 순서(P1 → P8)대로 묶었다. 앞 단계의 검증 작업이 통과하기 전에는 다음 단계를 시작하지 않는다(헌법 I).
 
@@ -35,11 +36,11 @@ quickstart.md의 손 검증으로 확인한다.
 
 **Purpose**: 세 프로젝트를 만들고 Docker로 빈 앱이 뜨게 한다 (plan.md 0단계)
 
-- [ ] T001 (팀장) 루트 `.gitignore` 작성: `deploy/.env`, 사진 저장 폴더, `backend/build/`, `frontend/node_modules/`, `frontend/dist/`를 제외한다
-- [ ] T002 (백엔드) Spring Boot 프로젝트 생성 `backend/build.gradle`: Java 21, Gradle, Web·Security·Data JPA·Validation, MySQL 드라이버, 테스트용 H2, springdoc-openapi. Boot 버전에 맞는 springdoc 버전을 공식 문서에서 확인해 쓴다(research.md 1번). 기본 패키지는 `com.jaksim`
-- [ ] T003 [P] (프론트엔드) Vite + React + TypeScript 프로젝트 생성 `frontend/`: React Router, TanStack Query, Tailwind CSS 설치. `frontend/vite.config.ts`에서 개발 중 `/api`를 `http://localhost:8080`으로 넘긴다
-- [ ] T004 [P] (팀장) 배포 파일 작성: `deploy/docker-compose.yml`(nginx, backend, mysql, DB·사진 볼륨, 백엔드 포트는 `127.0.0.1:8080`에만 연다), `deploy/nginx.conf`(정적 파일, React 주소 fallback, `/api` 프록시, `/api/admin`은 404로 막음, 업로드 12MB), `deploy/frontend.Dockerfile`, `backend/Dockerfile`, `deploy/.env.example`(quickstart.md의 환경 변수 이름)
-- [ ] T005 (백엔드) `backend/src/main/resources/application.yml` 작성: MySQL 연결(환경 변수), `ddl-auto: update`, `open-in-view: false`, 업로드 한도 10MB, 사진 저장 폴더, `ADMIN_KEY`·`DEMO_PASSWORD`, springdoc 경로 `/api/swagger-ui`와 `/api/v3/api-docs`. 테스트용 `backend/src/test/resources/application.yml`은 H2 메모리 DB
+- [X] T001 (팀장) 루트 `.gitignore` 작성: `deploy/.env`, 사진 저장 폴더, `backend/build/`, `frontend/node_modules/`, `frontend/dist/`를 제외한다
+- [X] T002 (백엔드) Spring Boot 프로젝트 생성 `backend/build.gradle`: Java 21, Gradle, Web·Security·Data JPA·Validation, MySQL 드라이버, 테스트용 H2, springdoc-openapi. Boot 버전에 맞는 springdoc 버전을 공식 문서에서 확인해 쓴다(research.md 1번). 기본 패키지는 `com.jaksim`
+- [X] T003 [P] (프론트엔드) Vite + React + TypeScript 프로젝트 생성 `frontend/`: React Router, TanStack Query, Tailwind CSS 설치. `frontend/vite.config.ts`에서 개발 중 `/api`를 `http://localhost:8080`으로 넘긴다
+- [X] T004 [P] (팀장) 배포 파일 작성: `deploy/docker-compose.yml`(nginx, backend, mysql, DB·사진 볼륨, 백엔드 포트는 `127.0.0.1:8080`에만 연다), `deploy/nginx.conf`(정적 파일, React 주소 fallback, `/api` 프록시, `/api/admin`은 404로 막음, 업로드 12MB), `deploy/frontend.Dockerfile`, `backend/Dockerfile`, `deploy/.env.example`(quickstart.md의 환경 변수 이름)
+- [X] T005 (백엔드) `backend/src/main/resources/application.yml` 작성: MySQL 연결(환경 변수), `ddl-auto: update`, `open-in-view: false`, 업로드 한도 10MB, 사진 저장 폴더, `ADMIN_KEY`·`DEMO_PASSWORD`, springdoc 경로 `/api/swagger-ui`와 `/api/v3/api-docs`. 테스트용 `backend/src/test/resources/application.yml`은 H2 메모리 DB
 
 ---
 
@@ -49,14 +50,14 @@ quickstart.md의 손 검증으로 확인한다.
 
 **⚠️ CRITICAL**: 이 단계가 끝나야 User Story 작업을 시작할 수 있다. 단, T012(디자인)는 백엔드 작업을 막지 않는다
 
-- [ ] T006 [P] (백엔드) 한국 시간 시계 `…/jaksim/config/ClockConfig.java`: `Asia/Seoul`의 `Clock` 빈 하나를 만든다. 모든 날짜·시각 판단은 이 시계만 쓴다(research.md 6번)
-- [ ] T007 [P] (백엔드) 오류 응답 `…/jaksim/common/ApiException.java`, `…/jaksim/common/ErrorCode.java`, `…/jaksim/common/GlobalExceptionHandler.java`: contracts/api.md "공통"의 `{code, message}` 형식과 HTTP 상태 표를 따른다. 입력 검증 실패는 400, 파일 크기 초과는 413
-- [ ] T008 (백엔드) 사용자 엔티티 `…/jaksim/auth/User.java`, `…/jaksim/auth/UserRepository.java`: data-model.md의 `users.login_id`, `users.password_hash`, `users.display_name`, `users.created_at`
-- [ ] T009 (백엔드) 보안 설정 `…/jaksim/config/SecurityConfig.java`: 세션 쿠키(`HttpOnly`, `SameSite=Lax`), BCrypt, CSRF 토큰 끔, 로그인 안 한 요청은 401 JSON. 로그인 없이 허용: `/api/auth/signup`, `/api/auth/login`, `/api/swagger-ui/**`, `/api/v3/api-docs/**`, `/api/admin/**`(관리자 키로 따로 검사)
-- [ ] T010 [P] (프론트엔드) API 호출 공통 `frontend/src/api/client.ts`, `frontend/src/api/types.ts`: fetch 래퍼(쿠키 포함, 오류 응답의 `message`를 꺼냄, 401이면 로그인 화면으로), contracts/api.md의 응답 형식을 타입으로 옮긴다
+- [X] T006 [P] (백엔드) 한국 시간 시계 `…/jaksim/config/ClockConfig.java`: `Asia/Seoul`의 `Clock` 빈 하나를 만든다. 모든 날짜·시각 판단은 이 시계만 쓴다(research.md 6번)
+- [X] T007 [P] (백엔드) 오류 응답 `…/jaksim/common/ApiException.java`, `…/jaksim/common/ErrorCode.java`, `…/jaksim/common/GlobalExceptionHandler.java`: contracts/api.md "공통"의 `{code, message}` 형식과 HTTP 상태 표를 따른다. 입력 검증 실패는 400, 파일 크기 초과는 413
+- [X] T008 (백엔드) 사용자 엔티티 `…/jaksim/auth/User.java`, `…/jaksim/auth/UserRepository.java`: data-model.md의 `users.login_id`, `users.password_hash`, `users.display_name`, `users.created_at`
+- [X] T009 (백엔드) 보안 설정 `…/jaksim/config/SecurityConfig.java`: 세션 쿠키(`HttpOnly`, `SameSite=Lax`), BCrypt, CSRF 토큰 끔, 로그인 안 한 요청은 401 JSON. 로그인 없이 허용: `/api/auth/signup`, `/api/auth/login`, `/api/swagger-ui/**`, `/api/v3/api-docs/**`, `/api/admin/**`(관리자 키로 따로 검사)
+- [X] T010 [P] (프론트엔드) API 호출 공통 `frontend/src/api/client.ts`, `frontend/src/api/types.ts`: fetch 래퍼(쿠키 포함, 오류 응답의 `message`를 꺼냄, 401이면 로그인 화면으로), contracts/api.md의 응답 형식을 타입으로 옮긴다
 - [ ] T011 [P] (프론트엔드) 앱 틀 `frontend/src/App.tsx`, `frontend/src/main.tsx`, `frontend/src/components/RequireAuth.tsx`: plan.md "화면과 주소" 표의 주소 5개, QueryClient, 로그인하지 않으면 `/login`으로 보내는 보호 처리, 로그인한 화면 공통 머리말의 로그아웃 버튼(FR-002)
 - [ ] T012 [P] (디자인) Figma에 색·글자·여백 기준과 화면 5개(로그인·가입, 그룹 목록, 폰 화면, PC 현황판)를 그린다. 사장님의 참고 디자인을 받은 뒤 시작한다. 폰 화면은 폭 360px, 현황판의 달력형 표는 20명 × 3주까지 보이게 한다. Figma 주소와 화면별 노드를 `specs/001-habit-bet/design.md`에 적는다
-- [ ] T013 (팀장) 뼈대 확인: `docker compose -f deploy/docker-compose.yml up -d --build`로 빈 화면과 `/api/swagger-ui`가 뜨는지 확인한다
+- [X] T013 (팀장) 뼈대 확인: `docker compose -f deploy/docker-compose.yml up -d --build`로 빈 화면과 `/api/swagger-ui`가 뜨는지 확인한다
 
 **Checkpoint**: 빈 앱이 Docker로 뜬다. User Story 작업을 시작할 수 있다
 
@@ -68,11 +69,11 @@ quickstart.md의 손 검증으로 확인한다.
 
 **Independent Test**: 계정 두 개로 한쪽은 그룹을 만들고 다른 쪽은 초대 코드로 들어와, 구성원 목록에 두 사람이 보인다 (quickstart.md 1~3)
 
-- [ ] T014 [US1] (백엔드) 계정 API `…/jaksim/auth/AuthService.java`, `…/jaksim/auth/AuthController.java`: contracts/api.md "계정"의 네 주소. 입력 규칙은 data-model.md `users.login_id`, `users.password_hash`, `users.display_name`
-- [ ] T015 [US1] (백엔드) 그룹·구성원 엔티티 `…/jaksim/group/BetGroup.java`, `…/jaksim/group/Membership.java`와 각 Repository: data-model.md의 `bet_group.goal`, `bet_group.start_date`, `bet_group.end_date`, `bet_group.daily_fine`, `bet_group.fine_cap`, `bet_group.invite_code`, `bet_group.owner_id`, `bet_group.last_settled_date`, `bet_group.created_at`, `membership.group_id`, `membership.user_id`, `membership.role`, `membership.joined_at`, `membership.joined_date`. `BetGroupRepository`에 행을 잠그며 읽는 조회(`FOR UPDATE`)를 둔다(data-model.md "잠금 규칙")
-- [ ] T016 [US1] (백엔드) 권한 검사 `…/jaksim/common/GroupAccess.java`: 로그인한 사용자가 그 그룹의 구성원인지, 방장인지 검사해 아니면 403. 이후 모든 그룹 API가 이것을 쓴다(FR-010)
-- [ ] T017 [US1] (백엔드) 그룹 서비스 `…/jaksim/group/GroupService.java`, `…/jaksim/group/GroupPhase.java`: 그룹 만들기(FR-005, FR-006의 입력 규칙), 8자리 초대 코드 만들기(FR-007), 참여(그룹 행 잠금 → 이미 구성원이면 그대로, 종료·20명이면 409), 내 그룹 목록, 상세. `phase` 계산은 contracts/api.md의 네 값
-- [ ] T018 [US1] (백엔드) 그룹 API `…/jaksim/group/GroupController.java`, `…/jaksim/group/dto/`: contracts/api.md "그룹"의 네 주소와 `GroupSummary`, `GroupDetail`, `Member`
+- [X] T014 [US1] (백엔드) 계정 API `…/jaksim/auth/AuthService.java`, `…/jaksim/auth/AuthController.java`: contracts/api.md "계정"의 네 주소. 입력 규칙은 data-model.md `users.login_id`, `users.password_hash`, `users.display_name`
+- [X] T015 [US1] (백엔드) 그룹·구성원 엔티티 `…/jaksim/group/BetGroup.java`, `…/jaksim/group/Membership.java`와 각 Repository: data-model.md의 `bet_group.goal`, `bet_group.start_date`, `bet_group.end_date`, `bet_group.daily_fine`, `bet_group.fine_cap`, `bet_group.invite_code`, `bet_group.owner_id`, `bet_group.last_settled_date`, `bet_group.created_at`, `membership.group_id`, `membership.user_id`, `membership.role`, `membership.joined_at`, `membership.joined_date`. `BetGroupRepository`에 행을 잠그며 읽는 조회(`FOR UPDATE`)를 둔다(data-model.md "잠금 규칙")
+- [X] T016 [US1] (백엔드) 권한 검사 `…/jaksim/common/GroupAccess.java`: 로그인한 사용자가 그 그룹의 구성원인지, 방장인지 검사해 아니면 403. 이후 모든 그룹 API가 이것을 쓴다(FR-010)
+- [X] T017 [US1] (백엔드) 그룹 서비스 `…/jaksim/group/GroupService.java`, `…/jaksim/group/GroupPhase.java`: 그룹 만들기(FR-005, FR-006의 입력 규칙), 8자리 초대 코드 만들기(FR-007), 참여(그룹 행 잠금 → 이미 구성원이면 그대로, 종료·20명이면 409), 내 그룹 목록, 상세. `phase` 계산은 contracts/api.md의 네 값
+- [X] T018 [US1] (백엔드) 그룹 API `…/jaksim/group/GroupController.java`, `…/jaksim/group/dto/`: contracts/api.md "그룹"의 네 주소와 `GroupSummary`, `GroupDetail`, `Member`
 - [ ] T019 [P] [US1] (프론트엔드) 로그인·가입 화면 `frontend/src/pages/LoginPage.tsx`, `frontend/src/pages/SignupPage.tsx`: 오류 문장을 그대로 보여 준다. design.md의 설계를 따른다
 - [ ] T020 [US1] (프론트엔드) 그룹 목록 화면 `frontend/src/pages/GroupsPage.tsx`: 내 그룹 목록, 그룹 만들기 폼(목표, 시작일, 종료일, 하루 벌금, 비워 둘 수 있는 벌금 상한), 초대 코드 입력, 만든 뒤 초대 코드 표시. 그룹을 고르면 `/g/:groupId`로 간다
 - [ ] T021 [US1] (팀장) quickstart.md 1~3번 검증. Swagger 화면 `/api/swagger-ui`에서 계정·그룹 API가 contracts/api.md와 같은지도 확인하고, 다르면 `specs/001-habit-bet/contracts/api.md`를 먼저 고친다

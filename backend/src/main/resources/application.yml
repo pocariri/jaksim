@@ -1,0 +1,41 @@
+# 비밀 값(DB_PASSWORD, ADMIN_KEY, DEMO_PASSWORD)은 환경 변수로만 넣는다. 이 파일에 값을 적지 않는다.
+spring:
+  application:
+    name: jaksim
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/jaksim}
+    username: ${DB_USERNAME:jaksim}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: Asia/Seoul
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      # 10MB 사진 한 장에 multipart 경계와 헤더가 더해지므로 요청 전체는 조금 넉넉히 둔다.
+      max-request-size: 11MB
+  jackson:
+    time-zone: Asia/Seoul
+
+server:
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+
+springdoc:
+  api-docs:
+    path: /api/v3/api-docs
+  swagger-ui:
+    path: /api/swagger-ui
+
+jaksim:
+  admin-key: ${ADMIN_KEY}
+  demo-password: ${DEMO_PASSWORD}
+  photo-dir: ${PHOTO_DIR:./data/photos}

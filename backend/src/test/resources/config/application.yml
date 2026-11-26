@@ -1,0 +1,11 @@
+# 테스트용 덮어쓰기. classpath:/config/application.yml 은 main 의 classpath:/application.yml 과 함께 읽히고
+# 같은 키는 이쪽이 이긴다. DB 관련 값만 둔다(그 밖의 설정은 main 을 그대로 쓴다).
+# ${random.uuid}: 테스트 컨텍스트마다 따로 된 메모리 DB 를 써서 서로의 데이터가 섞이지 않게 한다.
+spring:
+  datasource:
+    url: jdbc:h2:mem:jaksim-${random.uuid};MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
