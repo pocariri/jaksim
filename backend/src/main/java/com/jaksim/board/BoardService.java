@@ -23,6 +23,7 @@ import com.jaksim.certification.Certification;
 import com.jaksim.certification.CertificationRepository;
 import com.jaksim.certification.CertificationStatus;
 import com.jaksim.certification.RejectionRule;
+import com.jaksim.config.ClockConfig;
 import com.jaksim.exemption.Exemption;
 import com.jaksim.exemption.ExemptionRepository;
 import com.jaksim.exemption.ExemptionStatus;
@@ -68,13 +69,14 @@ public class BoardService {
 		Membership viewer = members.stream().filter(m -> m.getUser().getId().equals(userId)).findFirst().orElseThrow();
 		List<LocalDate> dates = group.getStartDate().datesUntil(group.getEndDate().plusDays(1)).toList();
 
-		// 구성원별: 날짜 → 인정된 인증 id, 날짜 → 반려된 인증 id(올린 순으로 덮어써 그날 마지막으로 올린 것).
-		Map<Long, Map<LocalDate, Long>> approved = new HashMap<>();
-		Map<Long, Map<LocalDate, Long>> rejected = new HashMap<>();
+		// 구성원별: 날짜 → 인정된 인증, 날짜 → 반려된 인증(올린 순으로 덮어써 그날 마지막으로 올린 것).
+		Map<Long, Map<LocalDate, Certification>> approved = new HashMap<>();
+		Map<Long, Map<LocalDate, Certification>> rejected = new HashMap<>();
 		for (Certification c : certificationRepository.findByGroupId(groupId)) {
 			Long membershipId = c.getMembership().getId();
-			Map<Long, Map<LocalDate, Long>> target = c.getStatus() == CertificationStatus.APPROVED ? approved : rejected;
-			target.computeIfAbsent(membershipId, k -> new HashMap<>()).put(c.getCertDate(), c.getId());
+			Map<Long, Map<LocalDate, Certification>> target = c.getStatus() == CertificationStatus.APPROVED ? approved
+					: rejected;
+			target.computeIfAbsent(membershipId, k -> new HashMap<>()).put(c.getCertDate(), c);
 		}
 
 		// 구성원별: 승인된 면제가 있는 날짜.
@@ -94,8 +96,8 @@ public class BoardService {
 		List<FineTotals> totals = new ArrayList<>();
 		List<Candidate> candidates = new ArrayList<>();
 		for (Membership m : members) {
-			Map<LocalDate, Long> myApproved = approved.getOrDefault(m.getId(), Map.of());
-			Map<LocalDate, Long> myRejected = rejected.getOrDefault(m.getId(), Map.of());
+			Map<LocalDate, Certification> myApproved = approved.getOrDefault(m.getId(), Map.of());
+			Map<LocalDate, Certification> myRejected = rejected.getOrDefault(m.getId(), Map.of());
 			String name = m.getUser().getDisplayName();
 			rows.add(new BoardRow(m.getId(), name, m.getRole(),
 					days(viewer, group, m, today, dates, myApproved, myRejected,
@@ -121,26 +123,31 @@ public class BoardService {
 
 	/**
 	 * 한 사람 줄의 칸들. 인증 id는 CERTIFIED 칸에 담고, 방장에게는 REJECTED 칸에도 담는다(반려한 사진을 다시 보도록).
+	 * uploadedAt은 인증 id가 가리키는 인증을 올린 시각이고, 인증 id가 없으면 null이다.
 	 * canReject는 인정된 인증이 있는 칸에서 RejectionRule로 계산한다(Certification.canReject와 같은 규칙).
 	 */
 	private static List<BoardDay> days(Membership viewer, BetGroup group, Membership member, LocalDate today,
-			List<LocalDate> dates, Map<LocalDate, Long> approved, Map<LocalDate, Long> rejected,
+			List<LocalDate> dates, Map<LocalDate, Certification> approved, Map<LocalDate, Certification> rejected,
 			Set<LocalDate> exempted) {
 		LocalDate fineStartDate = DayStatusCalculator.fineStartDate(group.getStartDate(), member.getJoinedDate());
 		boolean viewerIsOwner = viewer.getRole() == MemberRole.OWNER;
 		return dates.stream().map(date -> {
 			DayStatus status = DayStatusCalculator.calculate(date, today, fineStartDate, approved.containsKey(date),
 					exempted.contains(date), rejected.containsKey(date));
-			Long certificationId = null;
+			Certification shown = null;
 			boolean canReject = false;
 			if (status == DayStatus.CERTIFIED) {
-				certificationId = approved.get(date);
+				shown = approved.get(date);
 				canReject = RejectionRule.canReject(viewer, group, member.getId(), CertificationStatus.APPROVED, today);
 			}
 			else if (status == DayStatus.REJECTED && viewerIsOwner) {
-				certificationId = rejected.get(date);
+				shown = rejected.get(date);
 			}
-			return new BoardDay(date, status, certificationId, canReject);
+			if (shown == null) {
+				return new BoardDay(date, status, null, null, canReject);
+			}
+			return new BoardDay(date, status, shown.getId(),
+					shown.getUploadedAt().atZone(ClockConfig.ZONE).toOffsetDateTime(), canReject);
 		}).toList();
 	}
 

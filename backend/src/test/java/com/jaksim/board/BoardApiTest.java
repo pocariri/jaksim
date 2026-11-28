@@ -296,6 +296,50 @@ class BoardApiTest {
 			.formatted(bobId))).containsExactly(1);
 	}
 
+	// contracts/api.md: days[].uploadedAt은 certificationId가 가리키는 인증을 올린 시각(ISO 8601, +09:00)이다.
+	@Test
+	void uploadedAt은_인증된_칸에_그_인증을_올린_시각이_한국_시간으로_담긴다() throws Exception {
+		clock.set(LocalDate.of(2026, 11, 27).atTime(14, 31, 7));
+		long carolCert1127 = upload(carol);
+
+		String json = boardJson(bob);
+
+		assertThat(day(json, 2, 4)).containsEntry("status", "CERTIFIED")
+			.containsEntry("certificationId", (int) carolCert1127)
+			.containsEntry("uploadedAt", "2026-11-27T14:31:07+09:00");
+		assertThat(day(json, 0, 0)).containsEntry("certificationId", (int) aliceCert1123)
+			.containsEntry("uploadedAt", "2026-11-23T12:00:00+09:00");
+		assertThat(day(json, 1, 3)).containsEntry("certificationId", (int) bobCert1126)
+			.containsEntry("uploadedAt", "2026-11-26T12:00:00+09:00");
+	}
+
+	@Test
+	void uploadedAt은_인증_id가_없는_칸에서_null로_있다() throws Exception {
+		String json = boardJson(bob);
+
+		// 미인증(지난날·오늘), 대상 아님, 아직 오지 않은 날.
+		assertThat(day(json, 0, 1)).containsEntry("certificationId", null).containsEntry("uploadedAt", null);
+		assertThat(day(json, 0, 3)).containsEntry("certificationId", null).containsEntry("uploadedAt", null);
+		assertThat(day(json, 2, 0)).containsEntry("certificationId", null).containsEntry("uploadedAt", null);
+		assertThat(day(json, 0, 4)).containsEntry("certificationId", null).containsEntry("uploadedAt", null);
+	}
+
+	@Test
+	void REJECTED_칸의_uploadedAt은_방장에게만_반려된_인증의_올린_시각이고_다른_사람에게는_null이다() throws Exception {
+		jdbcTemplate.update("update certification set status = 'REJECTED', rejected_at = ? where id = ?",
+				TODAY.atTime(11, 0), bobCert1123);
+
+		assertThat(day(boardJson(alice), 1, 0)).containsEntry("status", "REJECTED")
+			.containsEntry("certificationId", (int) bobCert1123)
+			.containsEntry("uploadedAt", "2026-11-23T12:00:00+09:00");
+		assertThat(day(boardJson(carol), 1, 0)).containsEntry("status", "REJECTED")
+			.containsEntry("certificationId", null)
+			.containsEntry("uploadedAt", null);
+		assertThat(day(boardJson(bob), 1, 0)).containsEntry("status", "REJECTED")
+			.containsEntry("certificationId", null)
+			.containsEntry("uploadedAt", null);
+	}
+
 	// 칸 상태는 폰 화면(today)과 같은 계산(DayStatusCalculator)을 쓴다.
 	@Test
 	void 오늘_칸의_상태는_today_API의_상태와_같다() throws Exception {
