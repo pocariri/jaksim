@@ -1,0 +1,263 @@
+package com.jaksim.admin;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+import com.jaksim.admin.dto.DemoAccount;
+import com.jaksim.admin.dto.DemoSeedResult;
+import com.jaksim.auth.User;
+import com.jaksim.auth.UserRepository;
+import com.jaksim.certification.Certification;
+import com.jaksim.certification.CertificationRepository;
+import com.jaksim.certification.PhotoStorage;
+import com.jaksim.certification.StoredPhoto;
+import com.jaksim.common.ApiException;
+import com.jaksim.common.ErrorCode;
+import com.jaksim.fine.FineRepository;
+import com.jaksim.fine.SettlementService;
+import com.jaksim.group.BetGroup;
+import com.jaksim.group.BetGroupRepository;
+import com.jaksim.group.GroupService;
+import com.jaksim.group.MemberRole;
+import com.jaksim.group.Membership;
+import com.jaksim.group.MembershipRepository;
+
+/**
+ * 시연 데이터(contracts/api.md "시연 데이터의 내용", 헌법 II). 시연 계정과 그 계정들의 그룹을 지우고 처음 상태로 다시 만든다.
+ * 지금 넣는 것: 기간, 사람(방장은 가상 구성원), 벌금 설정, 기간 중 참여자, 견본 사진, 인증 기록, 벌금.
+ * 벌금은 직접 넣지 않고 정산 함수를 불러 만든다(계산 규칙을 한 곳에 두기 위해). 도윤이 상한(5,000원)에 닿는다.
+ * 반려(US6), 면제(US8)는 그 기능을 만들 때 더한다.
+ */
+@Service
+public class DemoSeedService {
+
+	private static final Logger log = LoggerFactory.getLogger(DemoSeedService.class);
+
+	static final String GOAL = "매일 30분 운동하기";
+	static final int PAST_DAYS = 14;
+	static final int FUTURE_DAYS = 7;
+	static final int DAILY_FINE = 1000;
+	static final int FINE_CAP = 5000;
+	static final int MAX_UNSETTLED_DAYS = 5;
+
+	/**
+	 * 시연에 나오는 사람들(참여한 순). 날짜는 시작일부터 센 번호(0 = 오늘-14, 14 = 오늘)다.
+	 * 방장은 가상 구성원이고, 시연자(demo)는 일반 구성원이다. 시연자의 오늘 인증은 넣지 않는다(시연에서 직접 올린다).
+	 */
+	static final List<Person> PEOPLE = List.of(
+			new Person("demo1", "지민", MemberRole.OWNER, 0, LocalTime.of(8, 0), Set.of(9), true),
+			new Person("demo2", "서연", MemberRole.MEMBER, 0, LocalTime.of(8, 20), Set.of(), false),
+			new Person("demo3", "도윤", MemberRole.MEMBER, 0, LocalTime.of(9, 5), Set.of(2, 5, 6, 10, 11, 13), false),
+			new Person("demo", "시연자", MemberRole.MEMBER, 0, LocalTime.of(10, 30), Set.of(3, 7, 12), false),
+			// 기간 중간(오늘-7)에 참여한 사람.
+			new Person("demo4", "하준", MemberRole.MEMBER, 7, LocalTime.of(6, 30), Set.of(8, 12), true));
+
+	/** backend/src/main/resources/demo-photos/ 의 견본 그림(직접 그린 단순한 도형). */
+	static final List<String> PHOTOS = List.of("demo-1.png", "demo-2.png", "demo-3.png", "demo-4.png",
+			"demo-5.png", "demo-6.png");
+
+	private final UserRepository userRepository;
+	private final BetGroupRepository betGroupRepository;
+	private final MembershipRepository membershipRepository;
+	private final CertificationRepository certificationRepository;
+	private final FineRepository fineRepository;
+	private final GroupService groupService;
+	private final SettlementService settlementService;
+	private final PhotoStorage photoStorage;
+	private final PasswordEncoder passwordEncoder;
+	private final Clock clock;
+	private final String demoPassword;
+
+	public DemoSeedService(UserRepository userRepository, BetGroupRepository betGroupRepository,
+			MembershipRepository membershipRepository, CertificationRepository certificationRepository,
+			FineRepository fineRepository, GroupService groupService, SettlementService settlementService,
+			PhotoStorage photoStorage,
+			PasswordEncoder passwordEncoder, Clock clock, @Value("${jaksim.demo-password:}") String demoPassword) {
+		this.userRepository = userRepository;
+		this.betGroupRepository = betGroupRepository;
+		this.membershipRepository = membershipRepository;
+		this.certificationRepository = certificationRepository;
+		this.fineRepository = fineRepository;
+		this.groupService = groupService;
+		this.settlementService = settlementService;
+		this.photoStorage = photoStorage;
+		this.passwordEncoder = passwordEncoder;
+		this.clock = clock;
+		this.demoPassword = demoPassword;
+	}
+
+	/**
+	 * 시연 데이터를 지우고 다시 만든다. 한 트랜잭션으로 하고, 사진 파일은 커밋되면 옛 파일을, 실패하면 새 파일을 지운다.
+	 * 기간은 실행하는 날 기준 오늘-14 ~ 오늘+7이라 언제 실행해도 오늘이 기간 안에 든다.
+	 *
+	 * @param unsettledDays 0이면 어제까지 정산한 상태. N이면 최근 N일(오늘-N ~ 어제)을 정산하지 않은 상태(0~5)
+	 */
+	@Transactional
+	public DemoSeedResult seed(int unsettledDays) {
+		String passwordHash = passwordEncoder.encode(requireDemoPassword());
+		List<String> oldPhotos = new ArrayList<>();
+		List<String> newPhotos = new ArrayList<>();
+		deletePhotosAfterTransaction(oldPhotos, newPhotos);
+
+		oldPhotos.addAll(deleteExisting());
+
+		LocalDateTime now = LocalDateTime.now(clock);
+		LocalDate today = now.toLocalDate();
+		LocalDate start = today.minusDays(PAST_DAYS);
+		LocalDate end = today.plusDays(FUTURE_DAYS);
+
+		List<User> users = new ArrayList<>();
+		for (Person p : PEOPLE) {
+			users.add(userRepository.save(new User(p.loginId(), passwordHash, p.displayName(),
+					start.minusDays(1).atTime(20, 0))));
+		}
+		BetGroup group = betGroupRepository.save(new BetGroup(GOAL, start, end, DAILY_FINE, FINE_CAP,
+				groupService.newInviteCode(), users.getFirst(), start.atTime(PEOPLE.getFirst().joinTime())));
+
+		List<DemoAccount> accounts = new ArrayList<>();
+		for (int i = 0; i < PEOPLE.size(); i++) {
+			Person p = PEOPLE.get(i);
+			LocalDateTime joinedAt = start.plusDays(p.joinDay()).atTime(p.joinTime());
+			Membership membership = membershipRepository
+				.save(new Membership(group, users.get(i), p.role(), joinedAt, joinedAt.toLocalDate()));
+			addCertifications(i, p, membership, joinedAt, start, now, newPhotos);
+			accounts.add(new DemoAccount(p.loginId(), p.displayName(), p.role()));
+		}
+		settlementService.settleGroup(group.getId(), today.minusDays(1L + unsettledDays));
+		return new DemoSeedResult(group.getId(), group.getInviteCode(), accounts);
+	}
+
+	private String requireDemoPassword() {
+		if (demoPassword == null || demoPassword.isBlank()) {
+			throw new ApiException(ErrorCode.INTERNAL_ERROR, "환경 변수 DEMO_PASSWORD가 비어 있어 시연 계정을 만들 수 없어요.");
+		}
+		if (demoPassword.length() < 8 || demoPassword.length() > 64) {
+			throw new ApiException(ErrorCode.INTERNAL_ERROR, "환경 변수 DEMO_PASSWORD는 8~64자여야 해요.");
+		}
+		return demoPassword;
+	}
+
+	/** 지난날은 빠진 날을 뺀 모든 날, 오늘은 certifiedToday인 사람만 인증을 넣는다. */
+	private void addCertifications(int index, Person p, Membership membership, LocalDateTime joinedAt,
+			LocalDate start, LocalDateTime now, List<String> newPhotos) {
+		for (int day = p.joinDay(); day <= PAST_DAYS; day++) {
+			boolean isToday = day == PAST_DAYS;
+			if (isToday ? !p.certifiedToday() : p.missedDays().contains(day)) {
+				continue;
+			}
+			LocalDate date = start.plusDays(day);
+			LocalDateTime uploadedAt = isToday
+					? latest(date.atStartOfDay(), now.minusMinutes(7L * (index + 1)))
+					: date.atTime(7, 0).plusMinutes((index * 97L + day * 41L) % 840);
+			uploadedAt = latest(uploadedAt, joinedAt.plusMinutes(5));
+			StoredPhoto photo = copyPhoto(PHOTOS.get((index + day) % PHOTOS.size()));
+			newPhotos.add(photo.fileName());
+			certificationRepository
+				.save(new Certification(membership, date, photo.fileName(), photo.contentType(), uploadedAt));
+		}
+	}
+
+	private static LocalDateTime latest(LocalDateTime a, LocalDateTime b) {
+		return a.isAfter(b) ? a : b;
+	}
+
+	private StoredPhoto copyPhoto(String name) {
+		try (InputStream in = new ClassPathResource("demo-photos/" + name).getInputStream()) {
+			return photoStorage.save(in);
+		}
+		catch (IOException e) {
+			throw new UncheckedIOException("견본 그림을 읽지 못했어요: " + name, e);
+		}
+	}
+
+	/**
+	 * 시연 계정과, 시연 계정이 방장인 그룹, 시연 계정이 속한 구성원 자격, 그 그룹들의 모든 구성원 자격·인증·벌금을 지운다.
+	 * 시연 계정이 아닌 사용자는 지우지 않는다(시연 그룹에 참여했던 자격만 지운다). 지운 인증의 사진 파일 이름을 돌려준다.
+	 */
+	private List<String> deleteExisting() {
+		List<User> users = userRepository.findByLoginIdIn(PEOPLE.stream().map(Person::loginId).toList());
+		if (users.isEmpty()) {
+			return List.of();
+		}
+		List<Long> userIds = users.stream().map(User::getId).toList();
+		List<BetGroup> ownedGroups = betGroupRepository.findByOwnerIdIn(userIds);
+
+		Map<Long, Membership> memberships = new LinkedHashMap<>();
+		if (!ownedGroups.isEmpty()) {
+			membershipRepository.findByGroupIdIn(ownedGroups.stream().map(BetGroup::getId).toList())
+				.forEach(m -> memberships.put(m.getId(), m));
+		}
+		membershipRepository.findByUserIdIn(userIds).forEach(m -> memberships.put(m.getId(), m));
+
+		// 잠금 규칙(data-model.md): 바꿀 그룹의 행을 먼저 잠근다. 교착을 피하려고 id 순서로 잠근다.
+		Set<Long> touchedGroupIds = new TreeSet<>();
+		ownedGroups.forEach(g -> touchedGroupIds.add(g.getId()));
+		memberships.values().forEach(m -> touchedGroupIds.add(m.getGroup().getId()));
+		touchedGroupIds.forEach(betGroupRepository::findByIdForUpdate);
+
+		List<String> photos = new ArrayList<>();
+		if (!memberships.isEmpty()) {
+			List<Long> membershipIds = List.copyOf(memberships.keySet());
+			fineRepository.deleteAllInBatch(fineRepository.findByMembershipIdIn(membershipIds));
+			List<Certification> certifications = certificationRepository.findByMembershipIdIn(membershipIds);
+			certifications.forEach(c -> photos.add(c.getPhotoPath()));
+			certificationRepository.deleteAllInBatch(certifications);
+			membershipRepository.deleteAllInBatch(memberships.values());
+		}
+		betGroupRepository.deleteAllInBatch(ownedGroups);
+		userRepository.deleteAllInBatch(users);
+		return photos;
+	}
+
+	/** 커밋되면 지운 인증의 옛 사진을, 실패하면 이번에 복사한 새 사진을 지운다. */
+	private void deletePhotosAfterTransaction(List<String> oldPhotos, List<String> newPhotos) {
+		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+			@Override
+			public void afterCompletion(int status) {
+				deleteQuietly(status == STATUS_COMMITTED ? oldPhotos : newPhotos);
+			}
+		});
+	}
+
+	private void deleteQuietly(List<String> fileNames) {
+		for (String fileName : fileNames) {
+			try {
+				photoStorage.delete(fileName);
+			}
+			catch (RuntimeException e) {
+				log.warn("시연 데이터의 사진 파일을 지우지 못했다: {}", fileName, e);
+			}
+		}
+	}
+
+	/**
+	 * @param joinDay 참여한 날(시작일부터 센 번호)
+	 * @param missedDays 지난날 가운데 인증하지 않은 날(시작일부터 센 번호)
+	 * @param certifiedToday 오늘 이미 인증했는가
+	 */
+	record Person(String loginId, String displayName, MemberRole role, int joinDay, LocalTime joinTime,
+			Set<Integer> missedDays, boolean certifiedToday) {
+	}
+
+}

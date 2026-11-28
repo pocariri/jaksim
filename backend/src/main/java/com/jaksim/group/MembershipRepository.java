@@ -14,6 +14,10 @@ public interface MembershipRepository extends JpaRepository<Membership, Long> {
 
 	long countByGroupId(Long groupId);
 
+	List<Membership> findByGroupIdIn(Collection<Long> groupIds);
+
+	List<Membership> findByUserIdIn(Collection<Long> userIds);
+
 	/** 그룹의 구성원(사용자 포함), 참여한 순. */
 	@Query("select m from Membership m join fetch m.user where m.group.id = :groupId order by m.joinedAt, m.id")
 	List<Membership> findMembersWithUser(@Param("groupId") Long groupId);

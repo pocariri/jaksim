@@ -134,8 +134,11 @@ public class GroupService {
 				group.getDailyFine(), group.getFineCap(), group.getInviteCode(), members);
 	}
 
-	/** 영문 대문자와 숫자를 섞은 8자리 무작위 코드. 기존 코드와 겹치지 않을 때까지 다시 만든다(FR-007). */
-	private String newInviteCode() {
+	/**
+	 * 영문 대문자와 숫자를 섞은 8자리 무작위 코드. 기존 코드와 겹치지 않을 때까지 다시 만든다(FR-007).
+	 * 시연 데이터(DemoSeedService)도 이것으로 코드를 만든다.
+	 */
+	public String newInviteCode() {
 		while (true) {
 			StringBuilder code = new StringBuilder(INVITE_CODE_LENGTH);
 			for (int i = 0; i < INVITE_CODE_LENGTH; i++) {

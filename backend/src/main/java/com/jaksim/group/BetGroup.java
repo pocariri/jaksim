@@ -50,7 +50,7 @@ public class BetGroup {
 	@JoinColumn(name = "owner_id", nullable = false)
 	private User owner;
 
-	/** 벌금 정산을 마친 마지막 날짜. 정산(US4)에서 쓴다. */
+	/** 벌금 정산을 마친 마지막 날짜. 비어 있으면 정산한 날이 없다. */
 	@Column(name = "last_settled_date")
 	private LocalDate lastSettledDate;
 
@@ -106,6 +106,11 @@ public class BetGroup {
 
 	public LocalDate getLastSettledDate() {
 		return lastSettledDate;
+	}
+
+	/** 벌금 정산을 마친 마지막 날짜를 기록한다(SettlementService). */
+	public void markSettledThrough(LocalDate date) {
+		this.lastSettledDate = date;
 	}
 
 	public LocalDateTime getCreatedAt() {

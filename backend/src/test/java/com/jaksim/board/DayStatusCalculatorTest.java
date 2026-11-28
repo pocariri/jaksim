@@ -28,6 +28,8 @@ class DayStatusCalculatorTest {
 			// 3. 날짜 > 오늘 → 아직 오지 않은 날
 			"2026-11-27, false, false, false, FUTURE",
 			"2026-12-09, false, false, false, FUTURE",
+			// 3. 앞날에는 반려가 있어도 아직 오지 않은 날 (면제만 앞날에 보인다)
+			"2026-11-27, false, false, true,  FUTURE",
 			// 4. APPROVED 인증 있음 → 인증 (면제·반려가 같이 있어도)
 			"2026-11-26, true,  false, false, CERTIFIED",
 			"2026-11-20, true,  false, false, CERTIFIED",

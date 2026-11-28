@@ -36,6 +36,10 @@ springdoc:
     path: /api/swagger-ui
 
 jaksim:
-  admin-key: ${ADMIN_KEY}
-  demo-password: ${DEMO_PASSWORD}
+  # 비어 있으면 운영자 기능(/api/admin)은 모든 요청을 403으로 거부하고, 시연 데이터는 만들지 않는다.
+  admin-key: ${ADMIN_KEY:}
+  demo-password: ${DEMO_PASSWORD:}
   photo-dir: ${PHOTO_DIR:./data/photos}
+  settlement:
+    # 매일 한국 시간 00:00과 서버 시작 때 어제까지 정산한다. 테스트 설정은 false로 끈다.
+    scheduling: true

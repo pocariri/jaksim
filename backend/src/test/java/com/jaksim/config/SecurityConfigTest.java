@@ -79,8 +79,10 @@ class SecurityConfigTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "/api/auth/signup", "/api/auth/login", "/api/admin/demo-seed" })
-	void 가입_로그인_운영자_주소는_로그인과_CSRF_토큰_없이_통과한다(String path) throws Exception {
+	// 운영자 주소(/api/admin)는 로그인 대신 X-Admin-Key로 검사한다. 키가 맞으면 로그인 없이 통과하는 것은
+	// AdminKeyFilterTest가 확인한다.
+	@ValueSource(strings = { "/api/auth/signup", "/api/auth/login" })
+	void 가입_로그인_주소는_로그인과_CSRF_토큰_없이_통과한다(String path) throws Exception {
 		mockMvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content("{}"))
 			.andExpect(notBlockedBySecurity());
 	}

@@ -18,6 +18,8 @@ import com.jaksim.certification.CertificationRepository;
 import com.jaksim.certification.CertificationStatus;
 import com.jaksim.certification.dto.CertificationResponse;
 import com.jaksim.common.GroupAccess;
+import com.jaksim.fine.FineRepository;
+import com.jaksim.fine.FineTotals;
 import com.jaksim.group.BetGroup;
 import com.jaksim.group.GroupPhase;
 import com.jaksim.group.Membership;
@@ -30,13 +32,15 @@ public class TodayService {
 	private final GroupAccess groupAccess;
 	private final MembershipRepository membershipRepository;
 	private final CertificationRepository certificationRepository;
+	private final FineRepository fineRepository;
 	private final Clock clock;
 
 	public TodayService(GroupAccess groupAccess, MembershipRepository membershipRepository,
-			CertificationRepository certificationRepository, Clock clock) {
+			CertificationRepository certificationRepository, FineRepository fineRepository, Clock clock) {
 		this.groupAccess = groupAccess;
 		this.membershipRepository = membershipRepository;
 		this.certificationRepository = certificationRepository;
+		this.fineRepository = fineRepository;
 		this.clock = clock;
 	}
 
@@ -68,7 +72,8 @@ public class TodayService {
 		boolean canUpload = phase == GroupPhase.ACTIVE && !approvedByMember.containsKey(me.getId());
 
 		// 반려 안내(myRejections)는 반려 기능(US6)에서 채운다.
-		return new Today(today, group.getGoal(), phase, canUpload, myTotalFine(me), my, members, List.of());
+		int myTotalFine = FineTotals.of(fineRepository.findByMembershipId(me.getId()), group.getFineCap()).totalFine();
+		return new Today(today, group.getGoal(), phase, canUpload, myTotalFine, my, members, List.of());
 	}
 
 	private static TodayEntry entry(BetGroup group, Membership member, LocalDate today, Certification approved,
@@ -87,14 +92,6 @@ public class TodayService {
 		LocalDate fineStartDate = DayStatusCalculator.fineStartDate(group.getStartDate(), member.getJoinedDate());
 		// 승인된 면제는 면제 기능(US8)에서 넣는다. 그 전에는 항상 거짓.
 		return DayStatusCalculator.calculate(today, today, fineStartDate, approved, false, rejected);
-	}
-
-	/**
-	 * 내 누적 벌금(원). 현황판의 내 벌금과 같은 값이어야 한다.
-	 * 벌금 테이블과 계산은 US4에서 채운다. 그 전에는 정산이 없으므로 0이다. 값을 채울 곳은 여기 한 곳이다.
-	 */
-	private int myTotalFine(Membership me) {
-		return 0;
 	}
 
 }
