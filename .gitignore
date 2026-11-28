@@ -25,3 +25,7 @@ frontend/dist/
 .vscode/
 *.iml
 *.swp
+
+# 작업용 파일
+/designs
+HANDOVER.md
