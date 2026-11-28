@@ -1,5 +1,6 @@
-// Figma Dialog(7:357), 화면 10:1169(방장 · 반려 확인 창).
-// 제목 + 설명 + (오류 Alert) + 버튼 둘(취소 / 확인, 반반). 폭 320px, 안쪽 24px, 둥글기 24px, 창 그림자, 뒤에 bg/scrim 막.
+// Figma v3/Dialog(30:519), 화면 34:5117(반려 확인 창), 34:5784(면제 승인), 34:6077(면제 거절).
+// 제목 + 설명 + (오류 Alert) + 버튼 둘(취소 / 확인, 반반). 폭 320px, 안쪽 24px, 둥글기 16px, 흰 바탕, 그림자 없음, 뒤에 bg/scrim 막.
+// 막은 화면 전체(z-50)를 덮으므로 폰의 아래 탭 줄(z-40)이 창의 버튼을 가리지 않는다.
 // Tone: Default(파랑 확인) / Danger(빨강 확인: 인증 반려). 빨강 위험 버튼은 이 창에서만 쓴다(design.md "정한 것").
 //
 // 접근성
@@ -82,7 +83,7 @@ export function ConfirmDialog({
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-description`}
         onKeyDown={handleKeyDown}
-        className="flex max-h-full w-full max-w-80 flex-col gap-5 overflow-y-auto rounded-3xl bg-surface p-6 shadow-dialog"
+        className="flex max-h-full w-full max-w-80 flex-col gap-5 overflow-y-auto rounded-2xl bg-surface p-6"
       >
         <div className="flex flex-col gap-2">
           <h2 id={`${id}-title`} className="text-lg font-bold break-words text-ink">

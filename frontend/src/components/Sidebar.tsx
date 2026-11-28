@@ -6,20 +6,14 @@
 // - "지금 그룹" 상자는 그룹 정보(GET /api/groups/{id})를 받아야 보인다. 못 받으면(403·404 등) 상자만 빠진다.
 // - 지금 화면의 메뉴는 aria-current="page"(NavLink가 단다), 왼쪽 파란 막대, 파란 아이콘, 굵은 글자로 표시한다.
 import { useQuery } from '@tanstack/react-query'
-import { Link, NavLink, useMatch } from 'react-router'
+import { Link, NavLink } from 'react-router'
 import { fetchGroup, groupDetailQueryKey } from '../api/groups'
 import type { Me } from '../api/types'
+import { useCurrentGroupId } from '../lib/useCurrentGroupId'
 import { useLogout } from '../lib/useLogout'
 import { Avatar } from './Avatar'
 import { Icon } from './Icon'
 import { Spinner } from './Spinner'
-
-/** 주소가 그룹 화면이면 그 그룹 번호. 아니면 null. */
-function useCurrentGroupId(): number | null {
-  const match = useMatch('/g/:groupId/*')
-  const value = match?.params.groupId
-  return value !== undefined && /^\d{1,15}$/.test(value) ? Number(value) : null
-}
 
 export function Sidebar({ me, className = '' }: { me: Me; className?: string }) {
   const groupId = useCurrentGroupId()
@@ -46,11 +40,10 @@ export function Sidebar({ me, className = '' }: { me: Me; className?: string }) 
       </nav>
 
       <div className="mt-auto flex flex-col gap-3 border-t border-line pt-4">
+        {/* 표시 이름은 12자까지다. 자르지 않고 두 줄까지 바꿔 쓴다(한글 12자는 두 줄, 영문 12자는 한 줄). */}
         <p className="flex min-w-0 items-center gap-2 pl-2">
           <Avatar name={me.displayName} />
-          <span className="min-w-0 truncate text-sm font-medium text-ink" title={me.displayName}>
-            {me.displayName}
-          </span>
+          <span className="min-w-0 text-sm font-medium [overflow-wrap:anywhere] text-ink">{me.displayName}</span>
         </p>
         <button
           type="button"

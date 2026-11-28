@@ -1,6 +1,8 @@
-// 사진 크게 보기 창(Figma PhotoViewer 8:272, 화면 12:3606 사진 크게 보기(방장)).
-// 이름 + 상태 배지, 날짜(올린 시각이 있으면 '12월 1일 (화) · 오후 12:40'), 사진(4:3 자리, 사진은 비율을 지킨다), 닫기. 뒤에는 bg/scrim 막을 깐다.
-// Viewer=Owner: canReject가 참일 때만 사진 아래에 "반려" 버튼(연회색 보조, 큰 것, 폭 가득).
+// 사진 크게 보기 창(Figma v3/PhotoViewer 30:803, 화면 32:1741 사진 크게 보기(방장)).
+// 흰 바탕, 그림자 없음, 둥글기 16px, 안쪽 20px, 간격 16px, 폭 480px. 뒤에는 bg/scrim 막을 깐다.
+// 머리 줄: 이니셜 동그라미 + 이름 + 상태 배지, 날짜(올린 시각이 있으면 '12월 1일 (화) · 오후 12:40'), 닫기(글자 버튼).
+// 사진 자리 440:300(사진은 비율을 지킨다). 이름은 12자까지이고 자르지 않고 줄을 바꾼다.
+// Viewer=Owner: canReject가 참일 때만 사진 아래에 "반려" 버튼(연회색 보조, 작은 것, 폭 가득).
 // 누르면 이 창 위에 반려 확인 창(RejectDialog)이 뜨고, 반려에 성공하면 onRejected를 부른다(쓰는 쪽이 이 창을 닫는다).
 //
 // 접근성
@@ -15,6 +17,7 @@ import { certificationPhotoUrl } from '../api/board'
 import type { DateString } from '../api/types'
 import { formatKoreanDate, formatTime } from '../lib/format'
 import { trapTab, useModalLayer } from '../lib/modalLayer'
+import { Avatar } from './Avatar'
 import { DayStatusBadge } from './Badge'
 import { Button } from './Button'
 import type { PhotoTarget } from './CalendarTable'
@@ -78,12 +81,13 @@ export function PhotoModal({ target, groupId, today, canReject, onClose, onRejec
         aria-labelledby="photo-modal-title"
         aria-describedby="photo-modal-date"
         onKeyDown={handleKeyDown}
-        className="flex max-h-full w-full max-w-120 flex-col gap-4 overflow-y-auto rounded-2xl border border-line bg-surface p-6 shadow-dialog"
+        className="flex max-h-full w-full max-w-120 flex-col gap-4 overflow-y-auto rounded-2xl bg-surface p-5"
       >
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
+          <Avatar name={target.displayName} />
           <div className="flex min-w-0 flex-1 flex-col">
-            <div className="flex min-w-0 items-center gap-2">
-              <h2 id="photo-modal-title" className="truncate text-lg font-bold text-ink">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <h2 id="photo-modal-title" className="min-w-0 text-base font-bold [overflow-wrap:anywhere] text-ink">
                 {target.displayName}
               </h2>
               <DayStatusBadge status={target.status} />
@@ -100,11 +104,12 @@ export function PhotoModal({ target, groupId, today, canReject, onClose, onRejec
           src={certificationPhotoUrl(target.certificationId)}
           alt={`${target.displayName}님의 ${date} ${statusLabel} 사진${time ? `, ${time}에 올림` : ''}`}
           fit="contain"
-          className="aspect-4/3 rounded-xl"
+          className="aspect-[22/15] rounded-lg"
         />
         {canReject && (
           <Button
             variant="secondary"
+            size="small"
             className="w-full"
             aria-label={`${target.displayName}님의 ${date} 인증 반려`}
             aria-haspopup="dialog"

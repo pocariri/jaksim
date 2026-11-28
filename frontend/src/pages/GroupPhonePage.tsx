@@ -1,13 +1,16 @@
-// /g/:groupId 폰 화면 (Figma 10:581 인증 전, 10:693 인증한 뒤, 10:793 반려됨, 10:899 면제 신청, 10:1013 방장,
-// 10:1169 반려 확인 창)
-// 위에서부터: 오늘 영역(TodayHero, 화면 폭 가득), 오늘 인증(PhotoUpload) 또는 기간 아님 안내(Alert Info),
+// /g/:groupId 오늘 인증 화면 (Figma 34:4014 인증 전, 34:4230 인증한 뒤, 34:4421 반려됨, 34:4624 면제 신청, 34:4836 방장,
+// 34:5117 반려 확인 창, 34:5406 상한 도달, 34:5590 지난 반려 목록, 34:5784 면제 승인 확인 창, 34:6077 면제 거절 확인 창,
+// PC 34:6538)
+// 위에서부터: 오늘 영역(TodayHero 카드), 오늘 인증(PhotoUpload) 또는 기간 아님 안내(Alert Info),
 // 반려된 인증(지난 날짜의 반려가 있을 때만), 친구들의 오늘 사진(TodayFeed, 기간 중에만),
-// 면제 대기 목록(방장만)과 사정 면제(ExemptionSection), 현황판 보기 링크.
-// 폰: 본문 좌우 16px, 위아래 20px, 구역 간격 24px. PC(md 이상): 본문 최대 폭 480px 가운데.
+// 면제 대기 목록(방장만)과 사정 면제(ExemptionSection).
+// 폰: 오늘 영역은 머리말 아래 16px, 좌우 16px. 본문 좌우 16px, 위아래 20px, 구역 간격 24px. 아래 탭 줄은 앱 틀(RequireAuth)이 그린다.
+// PC(md 이상): 앱 틀 안에 폭 480px 열을 가운데 두고 폰 구성을 그대로 쓴다. 친구 사진 2열은 열 폭을 반씩 채운다.
+// "현황판 보기" 버튼은 없다(사장님 결정: 폰은 아래 탭 줄, PC는 사이드바에 현황판이 있다).
 // 실시간 갱신(US5): useGroupEvents가 알림을 받으면 기존 화면을 둔 채 조용히 다시 불러온다.
 // 반려(US6): 오늘 반려됐으면 PhotoUpload가 반려 안내와 다시 올리기를, 방장에게는 친구 사진 카드에 반려 버튼을 보여 준다.
 // 벌금 상한(US7): Today에는 하루 벌금과 상한이 없어 그룹 정보(GET /api/groups/{id})를 따로 불러와 오늘 영역의
-// 내 누적 벌금 아래에 보여 준다. 그 요청이 실패해도 화면은 그대로 두고 설명 줄만 뺀다.
+// 내 누적 벌금 아래에 보여 준다. 그 요청이 실패해도 화면은 그대로 두고 규칙 줄만 뺀다.
 // 사정 면제(US8): ExemptionSection. 방장인지와 그룹 종료일은 위의 그룹 정보에서 가져온다.
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
@@ -27,7 +30,11 @@ import { Spinner } from '../components/Spinner'
 import { TodayFeed } from '../components/TodayFeed'
 import { TodayHero, type FineRule } from '../components/TodayHero'
 
-const BODY = 'mx-auto flex w-full flex-col gap-6 px-4 py-5 md:max-w-120 md:px-0 md:py-10'
+/** 폭 480px 열(PC). 폰에서는 화면 폭 그대로다. */
+const COLUMN = 'mx-auto flex w-full flex-col md:max-w-120'
+const BODY = 'flex w-full flex-col gap-6 px-4 py-5'
+/** 불러오는 중·오류·볼 수 없음처럼 본문만 있는 화면 */
+const SIMPLE = `${COLUMN} gap-6 px-4 py-5`
 
 /** 그룹 기간이 아닐 때의 안내(design.md "그리지 않은 상태"). ACTIVE에는 쓰지 않는다. */
 const PERIOD_NOTICE: Record<Exclude<GroupPhase, 'ACTIVE'>, string> = {
@@ -66,7 +73,7 @@ export default function GroupPhonePage() {
 
   if (today.isPending) {
     return (
-      <div className={BODY}>
+      <div className={SIMPLE}>
         <p role="status" className="flex items-center justify-center gap-2 py-8 text-sm text-ink-sub">
           <Spinner size={20} className="text-accent" />
           오늘 화면을 불러오는 중
@@ -88,7 +95,7 @@ export default function GroupPhonePage() {
       )
     }
     return (
-      <div className={BODY}>
+      <div className={SIMPLE}>
         <h1 className="sr-only">오늘 인증</h1>
         <div className="flex flex-col items-start gap-3">
           <Alert>{error.message}</Alert>
@@ -130,15 +137,17 @@ function TodayView({ groupId, today }: { groupId: number; today: Today }) {
   const pastRejections = rejections.filter((rejection) => rejection.date !== today.date)
 
   return (
-    <div className="flex w-full flex-col">
-      <TodayHero
-        date={today.date}
-        goal={today.goal}
-        myTotalFine={today.myTotalFine}
-        certifiedCount={certifiedCount}
-        totalCount={everyone.length}
-        fineRule={fineRule}
-      />
+    <div className={COLUMN}>
+      <div className="px-4 pt-4">
+        <TodayHero
+          date={today.date}
+          goal={today.goal}
+          myTotalFine={today.myTotalFine}
+          certifiedCount={certifiedCount}
+          totalCount={everyone.length}
+          fineRule={fineRule}
+        />
+      </div>
       <div className={BODY}>
         {today.phase === 'ACTIVE' ? (
           <PhotoUpload
@@ -163,12 +172,6 @@ function TodayView({ groupId, today }: { groupId: number; today: Today }) {
           myRole={group.data?.myRole ?? null}
           endDate={group.data?.endDate ?? null}
         />
-        <Link
-          to={`/g/${groupId}/board`}
-          className="inline-flex h-13 w-full items-center justify-center rounded-full bg-neutral px-6 text-base font-bold text-ink active:bg-neutral-pressed"
-        >
-          현황판 보기
-        </Link>
       </div>
     </div>
   )
@@ -177,7 +180,7 @@ function TodayView({ groupId, today }: { groupId: number; today: Today }) {
 /** 없는 그룹이거나 구성원이 아닐 때(404, 403). 그룹 목록으로 돌아가는 링크를 둔다. */
 function NoAccess({ title, description }: { title: string; description: string }) {
   return (
-    <div className={BODY}>
+    <div className={SIMPLE}>
       <section className={CARD}>
         <EmptyState
           titleAs="h1"

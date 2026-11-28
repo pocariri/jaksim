@@ -1,9 +1,9 @@
-// 폰 화면의 "반려된 인증" (지난 날짜의 반려, Today.myRejections 가운데 오늘이 아닌 것).
-// Figma에 없는 부분이라 기존 카드 틀(CARD), Alert(Warning), Badge(반려)로 단순하게 만들었다.
-// 줄 모양은 ExemptionRow(7:400)의 바탕(bg/subtle, 둥글기 16px, 안쪽 16px)을 따랐다.
-// - 제목 + 안내(다시 올릴 수 없고 벌금이 붙었다는 것) + 날짜별 줄(인증한 날짜, "반려" 배지, 반려한 시각). 서버 순서(최신순) 그대로.
+// 오늘 인증 화면의 "반려된 인증" (지난 날짜의 반려, Today.myRejections 가운데 오늘이 아닌 것). Figma 34:5590.
+// 카드 공통(CARD) 안에 제목 + 안내(Alert Warning: 다시 올릴 수 없고 벌금이 붙었다는 것) + 날짜별 줄.
+// 줄 모양은 v3/ExemptionRow(30:534)의 바탕(bg/page, 둥글기 16px, 안쪽 16px)을 따른다.
+// 줄: "11월 28일 (토) 인증" + "반려" 배지, 그 아래 "11월 29일 (일) 오후 9:14에 반려됨". 서버 순서(최신순) 그대로.
 import type { Rejection } from '../api/types'
-import { formatDateTime, formatKoreanDate } from '../lib/format'
+import { formatKoreanDateTime, formatKoreanDate } from '../lib/format'
 import { Alert } from './Alert'
 import { DayStatusBadge } from './Badge'
 import { CARD } from './cardStyle'
@@ -20,9 +20,9 @@ export function RejectionList({ rejections }: { rejections: Rejection[] }) {
       </Alert>
       <ul className="flex flex-col gap-3">
         {rejections.map((rejection) => {
-          const rejectedAt = formatDateTime(rejection.rejectedAt)
+          const rejectedAt = formatKoreanDateTime(rejection.rejectedAt)
           return (
-            <li key={rejection.certificationId} className="flex flex-col gap-1 rounded-2xl bg-subtle p-4">
+            <li key={rejection.certificationId} className="flex flex-col gap-1 rounded-2xl bg-page p-4">
               <div className="flex items-center gap-2">
                 <p className="min-w-0 flex-1 text-sm font-bold text-ink">{formatKoreanDate(rejection.date)} 인증</p>
                 <DayStatusBadge status="REJECTED" />

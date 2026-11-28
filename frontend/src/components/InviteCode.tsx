@@ -1,4 +1,4 @@
-// Figma InviteCode(7:314). 8자리 초대 코드 큰 글자 + 복사 버튼.
+// Figma v3/InviteCode(30:503). 연파랑 바탕, 둥글기 16px, 안쪽 20px. 8자리 초대 코드 큰 글자 + 복사 버튼.
 // State: Default / Copied(복사 직후 잠깐 "복사했어요"). 코드는 방장과 구성원 모두에게 보인다.
 import { useEffect, useRef, useState } from 'react'
 import { Button } from './Button'

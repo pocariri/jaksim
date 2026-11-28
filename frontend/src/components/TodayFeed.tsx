@@ -1,9 +1,10 @@
-// 폰 화면의 "친구들의 오늘 사진" (Figma 10:581의 친구 사진 영역, FriendPhotoCard 7:296, 방장 화면 10:1013).
-// 제목 줄(제목 + "4명 중 2명 인증") 아래 2열(가로 16px, 세로 12px 간격).
+// 오늘 인증 화면의 "친구들의 오늘 사진" (Figma 34:4014의 친구 사진 영역, v3/FriendPhotoCard 30:700, 방장 화면 34:4836).
+// 제목 줄(제목 + "4명 중 2명 인증") 아래 2열(가로 16px, 세로 12px 간격). 카드는 열 폭을 반씩 채운다(폰 156px, PC 216px).
 // - 인증(CERTIFIED): 1:1 사진 + 이름 + 올린 시각
 //   + Viewer=Owner: certification.canReject가 참일 때만 "반려" 버튼(연회색 보조, 작은 것, 폭 가득).
 //     누르면 반려 확인 창(RejectDialog)이 뜬다.
-// - 그 밖: 점선 빈 자리 안에 상태 배지 + 이름 + 안내 문장(미인증은 "아직 안 올렸어요")
+// - 그 밖: 점선 빈 자리(bg/page + border/card 점선) 안에 상태 배지 + 이름 + 안내 문장(미인증은 "아직 안 올렸어요")
+// - 이름은 12자까지다. 자르지 않고 줄을 바꿔 다 보여 준다.
 // 반려에 성공하면 그 카드를 "반려됨"으로 바로 바꾸고(서버에서도 다시 불러온다), 포커스를 그 카드로 옮기고,
 // 결과를 role="status"로 알린다. 사진 크게 보기(PhotoViewer)는 폰 화면에 아직 없다.
 import { useQueryClient } from '@tanstack/react-query'
@@ -183,7 +184,7 @@ function FriendPhotoCard({
   const status = friend.status
   return (
     <div {...frame}>
-      <div className="flex aspect-square w-full items-center justify-center rounded-xl border border-dashed border-line-default bg-subtle">
+      <div className="flex aspect-square w-full items-center justify-center rounded-xl border border-dashed border-line bg-page">
         {status !== 'FUTURE' && <DayStatusBadge status={status} />}
       </div>
       <Info name={friend.displayName} caption={status === 'CERTIFIED' ? '인증했어요' : CAPTION[status]} />
@@ -194,8 +195,8 @@ function FriendPhotoCard({
 function Info({ name, caption }: { name: string; caption: string }) {
   return (
     <div className="flex min-w-0 flex-col">
-      <p className="truncate text-sm font-bold text-ink">{name}</p>
-      <p className="text-xs text-ink-mute">{caption}</p>
+      <p className="text-sm font-bold [overflow-wrap:anywhere] text-ink">{name}</p>
+      <p className="text-xs text-ink-sub">{caption}</p>
     </div>
   )
 }

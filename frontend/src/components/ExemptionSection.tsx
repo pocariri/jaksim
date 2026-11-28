@@ -1,6 +1,6 @@
-// 폰 화면의 사정 면제(US8). Figma 10:581(사정 면제 카드), 10:899(면제 신청 폼), 10:1013(방장 · 면제 대기 목록),
-// ExemptionRow(7:400), Badge(5:260 대기·승인·거절).
-// 화면 순서(Figma 10:1013): [면제 대기 목록(방장만)] → [사정 면제 카드]. 둘 다 친구들의 오늘 사진 아래에 둔다.
+// 오늘 인증 화면의 사정 면제(US8). Figma 34:4014(사정 면제 카드), 34:4624(면제 신청 폼), 34:4836(방장 · 면제 대기 목록),
+// 34:5784·34:6077(승인·거절 확인 창), v3/ExemptionRow(30:534), v3/Badge(30:254 대기·승인·거절).
+// 화면 순서(Figma 34:4836): [면제 대기 목록(방장만)] → [사정 면제 카드]. 둘 다 친구들의 오늘 사진 아래에 둔다.
 //
 // 사정 면제 카드
 // - 제목 + 안내(방장이면 "방장의 신청은 승인 없이 바로 면제로 처리돼요.") + "면제 신청" 버튼(보조, 큰 것, 폭 가득).
@@ -522,8 +522,9 @@ function DecisionDialog({
 // ---------- 신청 줄 ----------
 
 /**
- * Figma ExemptionRow(7:400). 연회색 바탕, 둥글기 16px, 안쪽 16px, 항목 간격 12px.
+ * Figma v3/ExemptionRow(30:534). bg/page 바탕, 둥글기 16px, 안쪽 16px, 항목 간격 12px.
  * 머리 줄: 이름(굵게) · 날짜 · 상태 배지. 그 아래 사유. children으로 방장의 승인·거절 버튼을 붙인다(Actions=Yes).
+ * 이름은 12자까지다. 자르지 않고, 한 줄에 다 들어가지 않으면 날짜와 배지가 다음 줄로 내려간다.
  */
 function ExemptionRow({
   exemption,
@@ -539,14 +540,14 @@ function ExemptionRow({
     <div
       data-exemption-id={exemption.id}
       tabIndex={focusable ? -1 : undefined}
-      className="flex flex-col gap-3 rounded-2xl bg-subtle p-4"
+      className="flex flex-col gap-3 rounded-2xl bg-page p-4"
     >
-      <div className="flex items-center gap-2">
-        <p className="max-w-1/2 shrink-0 truncate text-sm font-bold text-ink" title={exemption.displayName}>
-          {exemption.displayName}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <p className="min-w-0 text-sm font-bold [overflow-wrap:anywhere] text-ink">{exemption.displayName}</p>
+        <p className="flex min-w-fit flex-1 items-center justify-between gap-2">
+          <span className="text-sm whitespace-nowrap text-ink-sub">{formatKoreanDate(exemption.date)}</span>
+          <ExemptionStatusBadge status={exemption.status} />
         </p>
-        <p className="min-w-0 flex-1 text-sm text-ink-sub">{formatKoreanDate(exemption.date)}</p>
-        <ExemptionStatusBadge status={exemption.status} />
       </div>
       <p className="text-sm break-words text-ink">{exemption.reason}</p>
       {children}

@@ -1,7 +1,8 @@
-// Figma PhotoUpload(7:266). 폰 화면의 "오늘 인증" 카드.
+// Figma v3/PhotoUpload(30:667). 오늘 인증 화면의 "오늘 인증" 카드(카드 공통 CARD).
 // State
 // - Empty(올리기 전, canUpload): 안내 + "사진 올리기" 버튼(실제 input type=file에 이름표를 연결)
-// - Uploading(올리는 중): 사진 자리에 32px 돌림 기호 + "올리는 중…", 버튼은 처리 중
+// - Uploading(올리는 중): 사진 자리에 32px 돌림 기호 + "올리는 중…", 버튼은 처리 중.
+//   "올리는 중…"은 bg/neutral 위라 보조 글자색(3.9:1)이 모자라서 회색 짙은 글자(exempt, 5.8:1)를 쓴다.
 // - Done(올린 뒤): 내 사진 + "오후 2:31에 올렸어요". 다시 올릴 수 없다
 // - Rejected(오늘 인증이 반려됐고 다시 올릴 수 있음: rejectedToday가 있고 canUpload): "반려" 배지 + 반려 안내(Alert Warning)
 //   + "다시 올리기" 버튼. 다시 올리는 흐름(줄이기, 올리는 중, 오류)은 Empty와 같다.
@@ -121,7 +122,7 @@ export function PhotoUpload({ groupId, date, my, canUpload, rejectedToday }: Pho
           className="h-54 rounded-xl"
         />
         <p className="flex items-center gap-1 text-sm font-medium text-ink-sub">
-          <Icon name="check" size={16} className="text-success" />
+          <Icon name="check" size={16} className="text-success-icon" />
           {time ? `${time}에 올렸어요` : '올렸어요'}
         </p>
         {errorAlert}
@@ -133,7 +134,7 @@ export function PhotoUpload({ groupId, date, my, canUpload, rejectedToday }: Pho
         {uploading ? (
           <div className="flex h-54 w-full flex-col items-center justify-center gap-2 rounded-xl bg-neutral">
             <Spinner size={32} className="text-ink-sub" />
-            <p className="text-sm font-medium text-ink-sub">올리는 중…</p>
+            <p className="text-sm font-medium text-exempt">올리는 중…</p>
           </div>
         ) : rejected ? (
           <>
@@ -148,10 +149,10 @@ export function PhotoUpload({ groupId, date, my, canUpload, rejectedToday }: Pho
         ) : (
           <>
             {exempt && <Alert tone="info">{EXEMPT_NOTICE}</Alert>}
-            <div className="flex w-full flex-col items-center gap-2 rounded-2xl border border-dashed border-line-strong bg-subtle px-4 py-8 text-center">
+            <div className="flex w-full flex-col items-center gap-2 rounded-2xl border border-dashed border-line-strong bg-page px-4 py-8 text-center">
               <Icon name="camera" size={32} className="text-accent" />
               <p className="text-base font-medium text-ink">오늘 인증 사진을 올려 주세요</p>
-              <p id={hintId} className="text-xs text-ink-mute">
+              <p id={hintId} className="text-xs text-ink-sub">
                 JPEG · PNG · WebP, 10MB 이하
               </p>
             </div>

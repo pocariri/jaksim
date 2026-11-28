@@ -1,4 +1,4 @@
-// Figma Input(5:352). 이름표 + 입력 칸 + 도움말/오류 문장.
+// Figma v3/Input(30:389). 이름표 + 입력 칸 + 도움말/오류 문장.
 // Type: Text(글자·비밀번호·초대 코드), Date(input type=date), Won(숫자, 오른쪽 정렬 + "원").
 // State: Default(자리 표시 글자) / Filled / Focus(파랑 2px 테두리) / Error(빨강 2px 테두리 + 기호 + 오류 문장) / Disabled.
 // 2px 테두리는 1px 테두리 + 안쪽 1px 링으로 그려 포커스·오류 때 내용이 밀리지 않게 한다.
@@ -46,10 +46,11 @@ export function Input({
   const hasError = Boolean(error) && !disabled
   const message = hasError ? error : helper
 
+  // Figma v3/Input: 비활성은 bg/page + border/card, 오류 테두리는 status/missed-icon(테두리라 기호 색). 오류 문장은 짙은 danger.
   const field = disabled
-    ? 'border-line-default bg-subtle text-ink-disabled'
+    ? 'border-line bg-page text-ink-disabled'
     : hasError
-      ? 'border-danger bg-surface text-ink ring-1 ring-inset ring-danger focus-within:border-accent focus-within:ring-accent'
+      ? 'border-danger-icon bg-surface text-ink ring-1 ring-inset ring-danger-icon focus-within:border-accent focus-within:ring-accent'
       : 'border-line-strong bg-surface text-ink focus-within:border-accent focus-within:ring-1 focus-within:ring-inset focus-within:ring-accent'
 
   // 칸 테두리가 포커스를 보여 주므로 입력 요소 자체의 윤곽선은 끈다.
@@ -136,7 +137,7 @@ export function Input({
         <p id={messageId} className="flex items-start gap-1 text-xs">
           {hasError ? (
             <>
-              <Icon name="alert" size={16} className="text-danger" />
+              <Icon name="alert" size={16} className="text-danger-icon" />
               <span className="min-w-0 flex-1 text-danger">
                 <span className="sr-only">오류: </span>
                 {error}

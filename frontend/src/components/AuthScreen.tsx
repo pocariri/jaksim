@@ -1,9 +1,11 @@
-// 로그인·가입 화면 틀(Figma 9:3, 9:95, 9:66, 9:166). 머리말 없이 서비스 이름, 카드, 다른 화면으로 가는 링크를 세로로 놓는다.
+// 로그인·가입 화면 틀(Figma 34:2534, 34:2574, 34:2619 / 34:2655, 34:2706, 34:2763). 앱 틀(사이드바·탭 줄) 없이
+// 서비스 이름, 카드, 다른 화면으로 가는 링크를 세로로 놓는다.
 // 폰: 좌우 16px, 위아래 48px, 요소 간격 24px, 서비스 이름 28px(Number/28).
-// PC(md 이상): 화면 가운데에 폭 400px 카드, 위아래 64px, 서비스 이름 40px(Display/40).
-// 카드: 흰 표면, 둥글기 24px, 안쪽 20px, 항목 간격 16px.
+// PC(md 이상): 바탕 위 화면 가운데에 폭 400px 카드, 위아래 64px, 서비스 이름 40px(Display/40).
+// 카드: 카드 공통(CARD) — 흰 표면 + 1px 테두리, 그림자 없음, 둥글기 16px, 안쪽 20px, 항목 간격 16px.
 import type { FormEventHandler, ReactNode } from 'react'
 import { Link } from 'react-router'
+import { CARD } from './cardStyle'
 import { Spinner } from './Spinner'
 
 interface AuthScreenProps {
@@ -38,7 +40,7 @@ export function AuthScreen({
         noValidate
         onSubmit={onSubmit}
         aria-labelledby="auth-title"
-        className="flex w-full flex-col gap-4 rounded-3xl bg-surface p-5 shadow-card md:w-100"
+        className={`${CARD} md:w-100`}
       >
         <h1 id="auth-title" className="text-lg font-bold text-ink">
           {title}

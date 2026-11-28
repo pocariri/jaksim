@@ -31,11 +31,6 @@ export function formatKoreanDate(date: DateString): string {
   return `${month}월 ${day}일 (${formatWeekday(date)})`
 }
 
-/** '2026-12-01' -> '12.01 (화)' (현황판의 기간, 정산 내역 날짜) */
-export function formatMonthDayWeekday(date: DateString): string {
-  return `${formatMonthDay(date)} (${formatWeekday(date)})`
-}
-
 const TIME_FORMAT = new Intl.DateTimeFormat('ko-KR', {
   hour: 'numeric',
   minute: '2-digit',
@@ -49,19 +44,18 @@ export function formatTime(dateTime: DateTimeString): string {
   return TIME_FORMAT.format(parsed)
 }
 
-const DATE_TIME_FORMAT = new Intl.DateTimeFormat('ko-KR', {
-  month: 'long',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
+const KST_DATE_FORMAT = new Intl.DateTimeFormat('en-CA', {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
   timeZone: 'Asia/Seoul',
 })
 
-/** '2026-12-01T14:31:00+09:00' -> '12월 1일 오후 2:31'. 한국 시각으로 보여 준다. 읽을 수 없으면 ''. */
-export function formatDateTime(dateTime: DateTimeString): string {
+/** '2026-11-29T21:14:00+09:00' -> '11월 29일 (일) 오후 9:14'. 한국 시각으로 보여 준다. 읽을 수 없으면 ''. */
+export function formatKoreanDateTime(dateTime: DateTimeString): string {
   const parsed = new Date(dateTime)
   if (Number.isNaN(parsed.getTime())) return ''
-  return DATE_TIME_FORMAT.format(parsed)
+  return `${formatKoreanDate(KST_DATE_FORMAT.format(parsed))} ${TIME_FORMAT.format(parsed)}`
 }
 
 /** 브라우저 시각 기준 오늘 'YYYY-MM-DD' */

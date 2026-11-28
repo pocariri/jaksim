@@ -1,4 +1,4 @@
-// Figma EmptyState(7:316). 기호 + 제목 + 설명 + (선택) 버튼.
+// Figma v3/EmptyState(30:512). 기호 + 제목 + 설명 + (선택) 버튼.
 // 그룹 없음, 오늘 올린 사진 없음, 정산 내역 없음, 면제 신청 없음에 쓴다.
 import type { ReactNode } from 'react'
 import { Icon } from './Icon'

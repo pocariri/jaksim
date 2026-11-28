@@ -1,4 +1,5 @@
-// Figma Button(5:216). Type 4가지 × Size 2가지, 비활성, 처리 중.
+// Figma v3/Button(30:292). Type 4가지 × Size 2가지, 비활성, 처리 중.
+// 위험(Danger) 버튼은 v3/Dialog의 확인 버튼 색(button/danger, #d22030 = danger)을 쓴다.
 // Pressed는 :active로 나타낸다. 알약 모양(rounded-full).
 import type { ButtonHTMLAttributes, MouseEvent, ReactNode, Ref } from 'react'
 import { Spinner } from './Spinner'

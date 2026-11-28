@@ -240,7 +240,12 @@ function CalendarRow({
       <th scope="row" className={`${STICKY_LEFT} p-0 pr-2.5 text-left font-medium`}>
         <span className="flex h-9 items-center gap-2" style={{ width: ROW_HEADER_WIDTH }}>
           <Avatar name={row.displayName} />
-          <span className="min-w-0 truncate text-sm font-medium text-ink" title={row.displayName}>
+          {/* 이름은 12자까지다. 행 머리 폭(136px) 안에서 두 줄까지 바꿔 쓴다(구성원은 한글 12자가 두 줄에 다 들어간다).
+              방장 배지와 함께라 두 줄에도 넘치면 줄이고, 전체 이름은 title과 화면 낭독기(글자 그대로)로 알린다. */}
+          <span
+            className="line-clamp-2 min-w-0 text-sm leading-[18px] font-medium [overflow-wrap:anywhere] text-ink"
+            title={row.displayName}
+          >
             {row.displayName}
           </span>
           {row.role === 'OWNER' && <RoleBadge role="OWNER" />}
