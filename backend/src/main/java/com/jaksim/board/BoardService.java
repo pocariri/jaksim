@@ -4,8 +4,10 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +23,9 @@ import com.jaksim.certification.Certification;
 import com.jaksim.certification.CertificationRepository;
 import com.jaksim.certification.CertificationStatus;
 import com.jaksim.certification.RejectionRule;
+import com.jaksim.exemption.Exemption;
+import com.jaksim.exemption.ExemptionRepository;
+import com.jaksim.exemption.ExemptionStatus;
 import com.jaksim.fine.Fine;
 import com.jaksim.fine.FineRepository;
 import com.jaksim.fine.FineTotals;
@@ -39,14 +44,17 @@ public class BoardService {
 	private final MembershipRepository membershipRepository;
 	private final CertificationRepository certificationRepository;
 	private final FineRepository fineRepository;
+	private final ExemptionRepository exemptionRepository;
 	private final Clock clock;
 
 	public BoardService(GroupService groupService, MembershipRepository membershipRepository,
-			CertificationRepository certificationRepository, FineRepository fineRepository, Clock clock) {
+			CertificationRepository certificationRepository, FineRepository fineRepository,
+			ExemptionRepository exemptionRepository, Clock clock) {
 		this.groupService = groupService;
 		this.membershipRepository = membershipRepository;
 		this.certificationRepository = certificationRepository;
 		this.fineRepository = fineRepository;
+		this.exemptionRepository = exemptionRepository;
 		this.clock = clock;
 	}
 
@@ -69,6 +77,12 @@ public class BoardService {
 			target.computeIfAbsent(membershipId, k -> new HashMap<>()).put(c.getCertDate(), c.getId());
 		}
 
+		// 구성원별: 승인된 면제가 있는 날짜.
+		Map<Long, Set<LocalDate>> exempted = new HashMap<>();
+		for (Exemption e : exemptionRepository.findByGroupIdAndStatus(groupId, ExemptionStatus.APPROVED)) {
+			exempted.computeIfAbsent(e.getMembership().getId(), k -> new HashSet<>()).add(e.getExemptDate());
+		}
+
 		List<Fine> groupFines = fineRepository.findByGroupIdNewestFirst(groupId);
 		Map<Long, List<Fine>> finesByMember = new HashMap<>();
 		for (Fine f : groupFines) {
@@ -84,7 +98,8 @@ public class BoardService {
 			Map<LocalDate, Long> myRejected = rejected.getOrDefault(m.getId(), Map.of());
 			String name = m.getUser().getDisplayName();
 			rows.add(new BoardRow(m.getId(), name, m.getRole(),
-					days(viewer, group, m, today, dates, myApproved, myRejected)));
+					days(viewer, group, m, today, dates, myApproved, myRejected,
+							exempted.getOrDefault(m.getId(), Set.of()))));
 
 			FineTotals total = FineTotals.of(finesByMember.getOrDefault(m.getId(), List.of()), group.getFineCap());
 			totals.add(total);
@@ -109,13 +124,13 @@ public class BoardService {
 	 * canReject는 인정된 인증이 있는 칸에서 RejectionRule로 계산한다(Certification.canReject와 같은 규칙).
 	 */
 	private static List<BoardDay> days(Membership viewer, BetGroup group, Membership member, LocalDate today,
-			List<LocalDate> dates, Map<LocalDate, Long> approved, Map<LocalDate, Long> rejected) {
+			List<LocalDate> dates, Map<LocalDate, Long> approved, Map<LocalDate, Long> rejected,
+			Set<LocalDate> exempted) {
 		LocalDate fineStartDate = DayStatusCalculator.fineStartDate(group.getStartDate(), member.getJoinedDate());
 		boolean viewerIsOwner = viewer.getRole() == MemberRole.OWNER;
 		return dates.stream().map(date -> {
-			// 승인된 면제는 면제 기능(US8)에서 넣는다. 그 전에는 항상 거짓.
 			DayStatus status = DayStatusCalculator.calculate(date, today, fineStartDate, approved.containsKey(date),
-					false, rejected.containsKey(date));
+					exempted.contains(date), rejected.containsKey(date));
 			Long certificationId = null;
 			boolean canReject = false;
 			if (status == DayStatus.CERTIFIED) {

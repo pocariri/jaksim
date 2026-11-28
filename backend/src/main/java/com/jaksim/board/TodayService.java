@@ -21,6 +21,8 @@ import com.jaksim.certification.RejectionRule;
 import com.jaksim.certification.dto.CertificationResponse;
 import com.jaksim.common.GroupAccess;
 import com.jaksim.config.ClockConfig;
+import com.jaksim.exemption.ExemptionRepository;
+import com.jaksim.exemption.ExemptionStatus;
 import com.jaksim.fine.FineRepository;
 import com.jaksim.fine.FineTotals;
 import com.jaksim.group.BetGroup;
@@ -36,14 +38,17 @@ public class TodayService {
 	private final MembershipRepository membershipRepository;
 	private final CertificationRepository certificationRepository;
 	private final FineRepository fineRepository;
+	private final ExemptionRepository exemptionRepository;
 	private final Clock clock;
 
 	public TodayService(GroupAccess groupAccess, MembershipRepository membershipRepository,
-			CertificationRepository certificationRepository, FineRepository fineRepository, Clock clock) {
+			CertificationRepository certificationRepository, FineRepository fineRepository,
+			ExemptionRepository exemptionRepository, Clock clock) {
 		this.groupAccess = groupAccess;
 		this.membershipRepository = membershipRepository;
 		this.certificationRepository = certificationRepository;
 		this.fineRepository = fineRepository;
+		this.exemptionRepository = exemptionRepository;
 		this.clock = clock;
 	}
 
@@ -67,9 +72,17 @@ public class TodayService {
 			}
 		}
 
+		// 오늘 승인된 면제가 있는 구성원.
+		Set<Long> exemptedMembers = new HashSet<>();
+		exemptionRepository.findByGroupIdAndStatus(groupId, ExemptionStatus.APPROVED)
+			.stream()
+			.filter(e -> e.getExemptDate().equals(today))
+			.forEach(e -> exemptedMembers.add(e.getMembership().getId()));
+
 		List<TodayEntry> members = membershipRepository.findMembersWithUser(groupId)
 			.stream()
-			.map(m -> entry(me, group, m, today, approvedByMember.get(m.getId()), rejectedMembers.contains(m.getId())))
+			.map(m -> entry(me, group, m, today, approvedByMember.get(m.getId()), exemptedMembers.contains(m.getId()),
+					rejectedMembers.contains(m.getId())))
 			.toList();
 		TodayEntry my = members.stream().filter(e -> e.membershipId().equals(me.getId())).findFirst().orElseThrow();
 		boolean canUpload = phase == GroupPhase.ACTIVE && !approvedByMember.containsKey(me.getId());
@@ -86,22 +99,21 @@ public class TodayService {
 	}
 
 	private static TodayEntry entry(Membership viewer, BetGroup group, Membership member, LocalDate today,
-			Certification approved, boolean rejected) {
+			Certification approved, boolean exempted, boolean rejected) {
 		return new TodayEntry(member.getId(), member.getUser().getDisplayName(),
-				status(group, member, today, approved != null, rejected),
+				status(group, member, today, approved != null, exempted, rejected),
 				approved == null ? null
 						: CertificationResponse.of(approved, RejectionRule.canReject(viewer, group, approved, today)));
 	}
 
 	private static DayStatus status(BetGroup group, Membership member, LocalDate today, boolean approved,
-			boolean rejected) {
+			boolean exempted, boolean rejected) {
 		// 종료일이 지나면 오늘은 그룹 기간의 칸이 아니다. (시작 전은 아래 계산의 "대상 아님"으로 나온다.)
 		if (today.isAfter(group.getEndDate())) {
 			return DayStatus.NOT_APPLICABLE;
 		}
 		LocalDate fineStartDate = DayStatusCalculator.fineStartDate(group.getStartDate(), member.getJoinedDate());
-		// 승인된 면제는 면제 기능(US8)에서 넣는다. 그 전에는 항상 거짓.
-		return DayStatusCalculator.calculate(today, today, fineStartDate, approved, false, rejected);
+		return DayStatusCalculator.calculate(today, today, fineStartDate, approved, exempted, rejected);
 	}
 
 }

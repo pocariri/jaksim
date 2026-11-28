@@ -18,7 +18,7 @@ public final class DayStatusCalculator {
 	 * @param today 오늘(한국 시간)
 	 * @param fineStartDate 벌금 대상 시작일({@link #fineStartDate})
 	 * @param approvedCertification 그날 APPROVED 인증이 있는가
-	 * @param approvedExemption 그날 APPROVED 면제가 있는가 (면제 기능(US8) 전까지는 항상 거짓)
+	 * @param approvedExemption 그날 APPROVED 면제가 있는가
 	 * @param rejectedCertification 그날 REJECTED 인증이 있는가
 	 */
 	public static DayStatus calculate(LocalDate date, LocalDate today, LocalDate fineStartDate,

@@ -13,6 +13,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import com.jaksim.common.ApiException;
 import com.jaksim.common.ErrorCode;
+import com.jaksim.exemption.ExemptionRepository;
+import com.jaksim.exemption.ExemptionStatus;
 import com.jaksim.fine.FineReconciler.Outcome;
 import com.jaksim.group.BetGroup;
 import com.jaksim.group.BetGroupRepository;
@@ -40,16 +42,18 @@ public class SettlementService {
 	private final BetGroupRepository betGroupRepository;
 	private final MembershipRepository membershipRepository;
 	private final FineReconciler fineReconciler;
+	private final ExemptionRepository exemptionRepository;
 	private final TransactionTemplate transactionTemplate;
 	private final Clock clock;
 	private final ApplicationEventPublisher eventPublisher;
 
 	public SettlementService(BetGroupRepository betGroupRepository, MembershipRepository membershipRepository,
-			FineReconciler fineReconciler, TransactionTemplate transactionTemplate, Clock clock,
-			ApplicationEventPublisher eventPublisher) {
+			FineReconciler fineReconciler, ExemptionRepository exemptionRepository,
+			TransactionTemplate transactionTemplate, Clock clock, ApplicationEventPublisher eventPublisher) {
 		this.betGroupRepository = betGroupRepository;
 		this.membershipRepository = membershipRepository;
 		this.fineReconciler = fineReconciler;
+		this.exemptionRepository = exemptionRepository;
 		this.transactionTemplate = transactionTemplate;
 		this.clock = clock;
 		this.eventPublisher = eventPublisher;
@@ -118,8 +122,9 @@ public class SettlementService {
 		int cancelled = 0;
 		for (LocalDate date = from; !date.isAfter(to); date = date.plusDays(1)) {
 			for (Membership member : members) {
-				// 승인된 면제는 면제 기능(US8)에서 넣는다. 그 전에는 항상 거짓.
-				Outcome outcome = fineReconciler.reconcile(member, date, false);
+				boolean approvedExemption = exemptionRepository.existsByMembershipIdAndExemptDateAndStatus(member.getId(),
+						date, ExemptionStatus.APPROVED);
+				Outcome outcome = fineReconciler.reconcile(member, date, approvedExemption);
 				if (outcome == Outcome.CREATED) {
 					created++;
 				}

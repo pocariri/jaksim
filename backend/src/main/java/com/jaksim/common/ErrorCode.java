@@ -32,6 +32,10 @@ public enum ErrorCode {
 	CANNOT_REJECT_OWN(HttpStatus.CONFLICT, "내 인증은 반려할 수 없어요."),
 	ALREADY_REJECTED(HttpStatus.CONFLICT, "이미 반려된 인증이에요."),
 
+	// 면제
+	ALREADY_REQUESTED(HttpStatus.CONFLICT, "이미 면제를 신청한 날이에요."),
+	ALREADY_DECIDED(HttpStatus.CONFLICT, "이미 처리된 면제 신청이에요."),
+
 	// 정산
 	SETTLE_DATE_NOT_PAST(HttpStatus.BAD_REQUEST, "정산은 어제 날짜까지만 할 수 있어요.");
 

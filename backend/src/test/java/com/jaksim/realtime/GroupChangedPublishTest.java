@@ -41,6 +41,8 @@ import com.jayway.jsonpath.JsonPath;
 import com.jaksim.auth.UserRepository;
 import com.jaksim.certification.CertificationRepository;
 import com.jaksim.certification.CertificationStatus;
+import com.jaksim.exemption.ExemptionRepository;
+import com.jaksim.exemption.ExemptionStatus;
 import com.jaksim.fine.FineRepository;
 import com.jaksim.fine.SettlementResult;
 import com.jaksim.fine.SettlementService;
@@ -52,7 +54,7 @@ import com.jaksim.support.TestClockConfig;
 
 /**
  * 그룹의 상태를 바꾸는 작업이 커밋된 뒤 그 그룹의 연결에만 changed를 보내는지(contracts/api.md "실시간 알림 (SSE)").
- * 대상: 그룹 참여, 인증 올리기, 반려, 정산(벌금 0건이어도 그룹마다), 시연 데이터 다시 만들기. 실패해 롤백된 요청은 보내지 않는다.
+ * 대상: 그룹 참여, 인증 올리기, 반려, 면제 신청·승인·거절, 정산(벌금 0건이어도 그룹마다), 시연 데이터 다시 만들기. 실패해 롤백된 요청은 보내지 않는다.
  * 연결은 보낸 글자를 모아 두는 가짜를 앱의 연결 목록에 직접 넣는다. changed를 받는 순간 DB를 읽어, 새 데이터가 이미 보이는지도 본다.
  * 고정 시계 기준 오늘 = 2026-11-26. 테스트용 운영자 키와 비밀번호는 비밀이 아닌 아무 값이다.
  */
@@ -100,6 +102,9 @@ class GroupChangedPublishTest {
 	@Autowired
 	FineRepository fineRepository;
 
+	@Autowired
+	ExemptionRepository exemptionRepository;
+
 	MockHttpSession alice;
 	MockHttpSession bob;
 	MockHttpSession charlie;
@@ -121,6 +126,7 @@ class GroupChangedPublishTest {
 
 	@AfterEach
 	void cleanUp() throws IOException {
+		exemptionRepository.deleteAllInBatch();
 		fineRepository.deleteAllInBatch();
 		certificationRepository.deleteAllInBatch();
 		membershipRepository.deleteAllInBatch();
@@ -232,6 +238,87 @@ class GroupChangedPublishTest {
 
 		flush();
 		assertThat(a.text()).doesNotContain("event: changed");
+	}
+
+	// ---- 면제(US8) ----
+
+	@Test
+	void 면제를_신청하면_그_그룹에만_changed가_가고_받는_순간_신청이_보인다() throws Exception {
+		join(mockMvc, bob, inviteA);
+		ObservingEmitter a = observe(groupA, () -> exemptionRepository.count());
+		RecordingEmitter b = connect(groupB);
+
+		applyExemption(bob, "2026-11-27").andExpect(status().isCreated());
+
+		await().atMost(Duration.ofSeconds(2)).until(() -> a.text().contains(CHANGED));
+		assertThat(a.seenAtChanged).containsExactly(1L);
+		flush();
+		assertThat(b.text()).doesNotContain("event: changed");
+	}
+
+	@Test
+	void 면제를_승인하면_changed가_가고_받는_순간_승인이_보인다() throws Exception {
+		join(mockMvc, bob, inviteA);
+		long request = id(applyExemption(bob, "2026-11-27").andReturn().getResponse().getContentAsString());
+		ObservingEmitter a = observe(groupA, () -> exemptionRepository.findAll()
+			.stream()
+			.filter(e -> e.getStatus() == ExemptionStatus.APPROVED)
+			.count());
+		RecordingEmitter b = connect(groupB);
+
+		mockMvc.perform(post("/api/exemptions/{id}/approve", request).session(alice)).andExpect(status().isOk());
+
+		await().atMost(Duration.ofSeconds(2)).until(() -> a.text().contains(CHANGED));
+		assertThat(a.seenAtChanged).containsExactly(1L);
+		flush();
+		assertThat(b.text()).doesNotContain("event: changed");
+	}
+
+	@Test
+	void 면제를_거절하면_changed가_가고_받는_순간_거절이_보인다() throws Exception {
+		join(mockMvc, bob, inviteA);
+		long request = id(applyExemption(bob, "2026-11-27").andReturn().getResponse().getContentAsString());
+		ObservingEmitter a = observe(groupA, () -> exemptionRepository.findAll()
+			.stream()
+			.filter(e -> e.getStatus() == ExemptionStatus.REJECTED)
+			.count());
+
+		mockMvc.perform(post("/api/exemptions/{id}/reject", request).session(alice)).andExpect(status().isOk());
+
+		await().atMost(Duration.ofSeconds(2)).until(() -> a.text().contains(CHANGED));
+		assertThat(a.seenAtChanged).containsExactly(1L);
+	}
+
+	@Test
+	void 면제_신청이나_처리가_실패하면_보내지_않는다() throws Exception {
+		join(mockMvc, bob, inviteA);
+		long request = id(applyExemption(bob, "2026-11-27").andReturn().getResponse().getContentAsString());
+		RecordingEmitter a = connect(groupA);
+
+		// 지난 날짜(400), 사유 없음(400), 중복(409), 방장이 아닌 사람의 승인(403).
+		applyExemption(bob, "2026-11-25").andExpect(status().isBadRequest());
+		mockMvc.perform(post("/api/groups/{groupId}/exemptions", groupA).session(bob)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"date\":\"2026-11-28\",\"reason\":\"\"}")).andExpect(status().isBadRequest());
+		applyExemption(bob, "2026-11-27").andExpect(status().isConflict());
+		mockMvc.perform(post("/api/exemptions/{id}/approve", request).session(bob)).andExpect(status().isForbidden());
+		// 이미 처리된 신청(409).
+		mockMvc.perform(post("/api/exemptions/{id}/reject", request).session(alice)).andExpect(status().isOk());
+		flush();
+		RecordingEmitter afterReject = connect(groupA);
+		mockMvc.perform(post("/api/exemptions/{id}/approve", request).session(alice))
+			.andExpect(status().isConflict());
+
+		flush();
+		assertThat(a.text().split("event: changed", -1)).hasSize(2);
+		assertThat(afterReject.text()).doesNotContain("event: changed");
+	}
+
+	private org.springframework.test.web.servlet.ResultActions applyExemption(MockHttpSession session, String date)
+			throws Exception {
+		return mockMvc.perform(post("/api/groups/{groupId}/exemptions", groupA).session(session)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"date\":\"%s\",\"reason\":\"병원 진료\"}".formatted(date)));
 	}
 
 	// ---- 정산 ----

@@ -79,4 +79,26 @@ class ApiDocsTest {
 			.andExpect(jsonPath("$.components.schemas.Rejection.properties.rejectedAt.example").exists());
 	}
 
+	@Test
+	void 면제_API_네_주소가_한국어_설명과_오류_코드와_함께_문서에_나온다() throws Exception {
+		mockMvc.perform(get("/api/v3/api-docs"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.paths['/api/groups/{groupId}/exemptions'].get.summary").value("면제 신청 목록"))
+			.andExpect(jsonPath("$.paths['/api/groups/{groupId}/exemptions'].post.summary").value("면제 신청하기"))
+			.andExpect(jsonPath("$.paths['/api/groups/{groupId}/exemptions'].post.description",
+					containsString("ALREADY_REQUESTED")))
+			.andExpect(jsonPath("$.paths['/api/groups/{groupId}/exemptions'].post.description",
+					containsString("ALREADY_CERTIFIED")))
+			.andExpect(jsonPath("$.paths['/api/groups/{groupId}/exemptions'].post.description",
+					containsString("지난 날짜는 면제를 신청할 수 없어요.")))
+			.andExpect(jsonPath("$.paths['/api/exemptions/{exemptionId}/approve'].post.summary").value("면제 승인하기"))
+			.andExpect(jsonPath("$.paths['/api/exemptions/{exemptionId}/approve'].post.description",
+					containsString("ALREADY_DECIDED")))
+			.andExpect(jsonPath("$.paths['/api/exemptions/{exemptionId}/reject'].post.summary").value("면제 거절하기"))
+			.andExpect(jsonPath("$.components.schemas.Exemption.properties.status.description",
+					containsString("REJECTED로 내려 준다")))
+			.andExpect(jsonPath("$.components.schemas.CreateExemptionRequest.properties.reason.example")
+				.value("병원 진료"));
+	}
+
 }

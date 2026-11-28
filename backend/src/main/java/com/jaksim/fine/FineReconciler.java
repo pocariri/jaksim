@@ -33,7 +33,7 @@ public class FineReconciler {
 	}
 
 	/**
-	 * @param approvedExemption 그날 승인된 면제가 있는가. 면제 기능(US8) 전까지는 항상 거짓
+	 * @param approvedExemption 그날 승인된 면제가 있는가. 부르는 쪽이 ExemptionRepository로 조회해 넘긴다
 	 */
 	public Outcome reconcile(Membership member, LocalDate date, boolean approvedExemption) {
 		BetGroup group = member.getGroup();

@@ -19,6 +19,8 @@ import com.jaksim.certification.dto.CertificationResponse;
 import com.jaksim.common.ApiException;
 import com.jaksim.common.ErrorCode;
 import com.jaksim.common.GroupAccess;
+import com.jaksim.exemption.ExemptionRepository;
+import com.jaksim.exemption.ExemptionStatus;
 import com.jaksim.fine.FineReconciler;
 import com.jaksim.group.BetGroup;
 import com.jaksim.group.BetGroupRepository;
@@ -41,11 +43,13 @@ public class CertificationService {
 	private final Clock clock;
 	private final ApplicationEventPublisher eventPublisher;
 	private final FineReconciler fineReconciler;
+	private final ExemptionRepository exemptionRepository;
 
 	public CertificationService(GroupAccess groupAccess, BetGroupRepository betGroupRepository,
 			MembershipRepository membershipRepository, CertificationRepository certificationRepository,
 			PhotoStorage photoStorage, TransactionTemplate transactionTemplate, Clock clock,
-			ApplicationEventPublisher eventPublisher, FineReconciler fineReconciler) {
+			ApplicationEventPublisher eventPublisher, FineReconciler fineReconciler,
+			ExemptionRepository exemptionRepository) {
 		this.groupAccess = groupAccess;
 		this.betGroupRepository = betGroupRepository;
 		this.membershipRepository = membershipRepository;
@@ -55,6 +59,7 @@ public class CertificationService {
 		this.clock = clock;
 		this.eventPublisher = eventPublisher;
 		this.fineReconciler = fineReconciler;
+		this.exemptionRepository = exemptionRepository;
 	}
 
 	/**
@@ -151,7 +156,10 @@ public class CertificationService {
 
 		certification.reject(now);
 		// 정산이 끝난 날이면 사유 REJECTED 벌금이 바로 생긴다. 오늘이나 아직 정산 전인 날은 정산 때 생긴다.
-		fineReconciler.reconcile(certification.getMembership(), certification.getCertDate(), false);
+		// 그날 면제가 승인돼 있으면 벌금을 만들지 않는다(FR-029, US6 시나리오 8).
+		boolean approvedExemption = exemptionRepository.existsByMembershipIdAndExemptDateAndStatus(
+				certification.getMembership().getId(), certification.getCertDate(), ExemptionStatus.APPROVED);
+		fineReconciler.reconcile(certification.getMembership(), certification.getCertDate(), approvedExemption);
 		eventPublisher.publishEvent(new GroupChangedEvent(groupId));
 		return CertificationResponse.of(certification, RejectionRule.canReject(viewer, group, certification, today));
 	}
