@@ -106,6 +106,9 @@ Board = {
 - `reason` = `MISSED` / `REJECTED`
 - `rawFine`은 상한을 적용하기 전의 합, `totalFine`은 적용한 뒤의 값이다.
 - `days[].certificationId`는 `CERTIFIED` 칸에만 담는다. 방장에게는 `REJECTED` 칸에도 담아 반려한 사진을 다시 볼 수 있게 한다.
+- `certificationId`가 없는 칸은 `null`로 내려 준다. 화면은 `/api/certifications/{certificationId}/photo`로 사진을 보여 준다.
+- `rows`와 `fines`는 참여한 순이다. `ledger`는 날짜가 최신인 순이고, 같은 날짜는 나중에 만든 기록이 먼저다.
+- `rank`는 1부터 차례로 붙이고 같은 순위를 공유하지 않는다(인증한 날 수 → 누적 벌금이 적은 순 → 먼저 참여한 순).
 
 ## 사정 면제
 

@@ -107,12 +107,12 @@ description: "작심내기 구현 작업 목록"
 
 **Independent Test**: 시연 그룹의 현황판이 기록과 일치하게 보인다 (quickstart.md 6~8-1). 이 단계에서 벌금은 모두 0원이다. 벌금·정산 내역의 실제 값(spec.md US3 시나리오 3, 4)은 US4에 기대므로 T041에서 확인한다(헌법 I)
 
-- [ ] T030 [US3] (백엔드) 벌금 엔티티 `…/jaksim/fine/Fine.java`, `…/jaksim/fine/FineRepository.java`: data-model.md의 `fine.membership_id`, `fine.fine_date`, `fine.amount`, `fine.reason`, `fine.cancelled`, `fine.cancelled_at`, `fine.created_at`. (membership_id, fine_date) 유일 제약을 건다
-- [ ] T031 [P] [US3] (백엔드) 누적 벌금과 순위 계산 `…/jaksim/fine/FineTotals.java`, `…/jaksim/board/RankingCalculator.java`: data-model.md "누적 벌금, 공동 기금, 순위"를 순수 함수로 만든다(상한 적용, 상한 도달 여부, 순위의 세 단계 정렬)
-- [ ] T032 [US3] (백엔드) 현황판 API `…/jaksim/board/BoardService.java`, `…/jaksim/board/BoardController.java`, `…/jaksim/board/dto/`: contracts/api.md "PC 현황판"의 `Board`. T024의 상태 계산과 T031의 계산을 쓴다
-- [ ] T033 [US3] (백엔드) 운영자 키 검사와 시연 데이터 `…/jaksim/admin/AdminKeyFilter.java`, `…/jaksim/admin/AdminController.java`, `…/jaksim/admin/DemoSeedService.java`, 견본 그림 `backend/src/main/resources/demo-photos/`: contracts/api.md "시연 데이터의 내용" 가운데 기간, 사람(방장은 가상 구성원), 벌금 설정, 기간 중 참여자, 견본 사진, 인증 기록까지 만든다. 벌금·반려·면제는 넣지 않는다(각각 US4, US6, US8에서 더한다). 다시 실행하면 지우고 새로 만든다
-- [ ] T034 [US3] (프론트엔드) 현황판 `frontend/src/pages/BoardPage.tsx`, `frontend/src/components/CalendarTable.tsx`, `frontend/src/components/Ranking.tsx`, `frontend/src/components/FineSummary.tsx`, `frontend/src/components/Ledger.tsx`, `frontend/src/components/PhotoModal.tsx`: 여섯 가지 칸 상태를 색과 글자로 구분하고, 인증된 칸을 누르면 사진을 보여 준다. 구성원이 아니면 접근할 수 없다는 안내를 보여 준다. 금액 표시는 `frontend/src/lib/format.ts`
-- [ ] T035 [US3] (팀장) quickstart.md 6~8-1번 검증 (벌금 칸은 0원)
+- [X] T030 [US3] (백엔드) 벌금 엔티티 `…/jaksim/fine/Fine.java`, `…/jaksim/fine/FineRepository.java`: data-model.md의 `fine.membership_id`, `fine.fine_date`, `fine.amount`, `fine.reason`, `fine.cancelled`, `fine.cancelled_at`, `fine.created_at`. (membership_id, fine_date) 유일 제약을 건다
+- [X] T031 [P] [US3] (백엔드) 누적 벌금과 순위 계산 `…/jaksim/fine/FineTotals.java`, `…/jaksim/board/RankingCalculator.java`: data-model.md "누적 벌금, 공동 기금, 순위"를 순수 함수로 만든다(상한 적용, 상한 도달 여부, 순위의 세 단계 정렬)
+- [X] T032 [US3] (백엔드) 현황판 API `…/jaksim/board/BoardService.java`, `…/jaksim/board/BoardController.java`, `…/jaksim/board/dto/`: contracts/api.md "PC 현황판"의 `Board`. T024의 상태 계산과 T031의 계산을 쓴다
+- [X] T033 [US3] (백엔드) 운영자 키 검사와 시연 데이터 `…/jaksim/admin/AdminKeyFilter.java`, `…/jaksim/admin/AdminController.java`, `…/jaksim/admin/DemoSeedService.java`, 견본 그림 `backend/src/main/resources/demo-photos/`: contracts/api.md "시연 데이터의 내용" 가운데 기간, 사람(방장은 가상 구성원), 벌금 설정, 기간 중 참여자, 견본 사진, 인증 기록까지 만든다. 벌금·반려·면제는 넣지 않는다(각각 US4, US6, US8에서 더한다). 다시 실행하면 지우고 새로 만든다
+- [X] T034 [US3] (프론트엔드) 현황판 `frontend/src/pages/BoardPage.tsx`, `frontend/src/components/CalendarTable.tsx`, `frontend/src/components/Ranking.tsx`, `frontend/src/components/FineSummary.tsx`, `frontend/src/components/Ledger.tsx`, `frontend/src/components/PhotoModal.tsx`: 여섯 가지 칸 상태를 색과 글자로 구분하고, 인증된 칸을 누르면 사진을 보여 준다. 구성원이 아니면 접근할 수 없다는 안내를 보여 준다. 금액 표시는 `frontend/src/lib/format.ts`
+- [X] T035 [US3] (팀장) quickstart.md 6~8-1번 검증 (벌금 칸은 0원)
 
 **Checkpoint**: 현황판에서 인증 현황과 순위가 보인다
 
@@ -126,15 +126,15 @@ description: "작심내기 구현 작업 목록"
 
 ### Tests for User Story 4 (헌법 IV가 요구)
 
-- [ ] T036 [P] [US4] (백엔드) 순수 계산 테스트 `backend/src/test/java/com/jaksim/board/DayStatusCalculatorTest.java`, `backend/src/test/java/com/jaksim/fine/FineTotalsTest.java`, `backend/src/test/java/com/jaksim/board/RankingCalculatorTest.java`: 상태 표의 일곱 줄, 상한 유무와 상한 도달, 순위 동점 처리(spec.md US3 시나리오 2, FR-017)
-- [ ] T037 [US4] (백엔드) 정산 테스트 `backend/src/test/java/com/jaksim/fine/SettlementServiceTest.java`: 고정 시계로 spec.md US4 시나리오 1~5와 Edge Case를 확인한다. 미인증자만 벌금, 두 번 실행해도 같음, 시작 전·종료 뒤 벌금 없음, 기간 중 참여자는 참여한 날부터, 빠진 날 따라잡기, 자정 직전에 올리기 시작해 자정 뒤에 도착한 사진은 도착한 날의 인증이 되고 전날은 미인증, 종료일의 벌금이 종료 다음 날 정산에서 붙음, `last_settled_date`가 비어 있을 때, 오늘은 정산하지 않음
+- [X] T036 [P] [US4] (백엔드) 순수 계산 테스트 `backend/src/test/java/com/jaksim/board/DayStatusCalculatorTest.java`, `backend/src/test/java/com/jaksim/fine/FineTotalsTest.java`, `backend/src/test/java/com/jaksim/board/RankingCalculatorTest.java`: 상태 표의 일곱 줄, 상한 유무와 상한 도달, 순위 동점 처리(spec.md US3 시나리오 2, FR-017)
+- [X] T037 [US4] (백엔드) 정산 테스트 `backend/src/test/java/com/jaksim/fine/SettlementServiceTest.java`: 고정 시계로 spec.md US4 시나리오 1~5와 Edge Case를 확인한다. 미인증자만 벌금, 두 번 실행해도 같음, 시작 전·종료 뒤 벌금 없음, 기간 중 참여자는 참여한 날부터, 빠진 날 따라잡기, 자정 직전에 올리기 시작해 자정 뒤에 도착한 사진은 도착한 날의 인증이 되고 전날은 미인증, 종료일의 벌금이 종료 다음 날 정산에서 붙음, `last_settled_date`가 비어 있을 때, 오늘은 정산하지 않음
 
 ### Implementation for User Story 4
 
-- [ ] T038 [US4] (백엔드) 벌금 맞추기 `…/jaksim/fine/FineReconciler.java`: data-model.md "벌금 맞추기 (reconcile)" 규칙 그대로. 승인된 면제 여부는 인자로 받는다(US8 전까지 거짓). 벌금 금액은 `bet_group.daily_fine`
-- [ ] T039 [US4] (백엔드) 정산 `…/jaksim/fine/SettlementService.java`, `…/jaksim/config/SettlementSchedule.java`: data-model.md "정산 대상 날짜"와 "잠금 규칙". 그룹 하나당 트랜잭션 하나, 그룹을 phase로 거르지 않음, 어제까지만, 끝나면 `bet_group.last_settled_date` 갱신. 한국 시간 00:00 예약 실행과 서버 시작 때 한 번 실행
-- [ ] T040 [US4] (백엔드) 운영자 정산 API와 시연 데이터 완성 `…/jaksim/admin/AdminController.java`, `…/jaksim/admin/DemoSeedService.java`: `POST /api/admin/settle`(오늘 이후 날짜는 400), 시연 데이터가 정산 함수를 불러 벌금을 만들게 하고 `unsettledDays`를 받는다. 상한에 닿는 사람이 한 명 나오게 기록을 맞춘다
-- [ ] T041 [US4] (팀장) `cd backend && ./gradlew test` 통과 확인과 quickstart.md 9, 9-1, 10번 검증. 현황판의 누적 벌금·공동 기금·정산 내역이 실제 값으로 보이는지도 확인한다(spec.md US3 시나리오 3, 4)
+- [X] T038 [US4] (백엔드) 벌금 맞추기 `…/jaksim/fine/FineReconciler.java`: data-model.md "벌금 맞추기 (reconcile)" 규칙 그대로. 승인된 면제 여부는 인자로 받는다(US8 전까지 거짓). 벌금 금액은 `bet_group.daily_fine`
+- [X] T039 [US4] (백엔드) 정산 `…/jaksim/fine/SettlementService.java`, `…/jaksim/config/SettlementSchedule.java`: data-model.md "정산 대상 날짜"와 "잠금 규칙". 그룹 하나당 트랜잭션 하나, 그룹을 phase로 거르지 않음, 어제까지만, 끝나면 `bet_group.last_settled_date` 갱신. 한국 시간 00:00 예약 실행과 서버 시작 때 한 번 실행
+- [X] T040 [US4] (백엔드) 운영자 정산 API와 시연 데이터 완성 `…/jaksim/admin/AdminController.java`, `…/jaksim/admin/DemoSeedService.java`: `POST /api/admin/settle`(오늘 이후 날짜는 400), 시연 데이터가 정산 함수를 불러 벌금을 만들게 하고 `unsettledDays`를 받는다. 상한에 닿는 사람이 한 명 나오게 기록을 맞춘다
+- [X] T041 [US4] (팀장) `cd backend && ./gradlew test` 통과 확인과 quickstart.md 9, 9-1, 10번 검증. 현황판의 누적 벌금·공동 기금·정산 내역이 실제 값으로 보이는지도 확인한다(spec.md US3 시나리오 3, 4)
 
 **Checkpoint**: 필수 기능 네 가지가 모두 동작한다
 
