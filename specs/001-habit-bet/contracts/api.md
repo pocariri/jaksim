@@ -67,7 +67,7 @@ Nginx의 `/api` 프록시를 그대로 타며, 로그인 없이 열 수 있다.
 | GET `/api/groups/{groupId}/today` | 없음 | 200 `Today` | |
 | POST `/api/groups/{groupId}/certifications` | multipart `photo` | 201 `Certification` | 기간 아님 409 `OUT_OF_PERIOD`, 이미 인증함 409 `ALREADY_CERTIFIED`, 형식 오류·빈 파일 400 `INVALID_INPUT`, 크기 초과 413 `FILE_TOO_LARGE` |
 | GET `/api/certifications/{certId}/photo` | 없음 | 200 이미지 | 같은 그룹 구성원만. 반려된 사진은 올린 본인과 방장만. 아니면 403 |
-| POST `/api/certifications/{certId}/reject` | 없음 | 200 `Certification` | 방장만. 본인 인증·기간 밖은 409 |
+| POST `/api/certifications/{certId}/reject` | 없음 | 200 `Certification` | 방장만(아니면 403). 본인 인증 409 `CANNOT_REJECT_OWN`, 기간 밖 409 `OUT_OF_PERIOD`, 이미 반려됨 409 `ALREADY_REJECTED` |
 
 - `Today` = `{ date, goal, phase, canUpload, myTotalFine, my: TodayEntry, members: TodayEntry[], myRejections: Rejection[] }`
 - `myTotalFine`은 내 누적 벌금(원)이다. 현황판의 내 벌금과 같은 값이고, 정산이 생기기 전에는 0이다.
@@ -79,7 +79,9 @@ Nginx의 `/api` 프록시를 그대로 타며, 로그인 없이 열 수 있다.
 - `canUpload`는 기간 중(`ACTIVE`)이고 오늘 인정된 인증이 없을 때만 true다.
 - 종료일이 지난 뒤(`GRACE`, `CLOSED`)에는 `today`의 `status`를 `NOT_APPLICABLE`로 내려 준다.
 - `photoUrl`은 같은 주소의 상대 경로(`/api/certifications/{id}/photo`)라서 `<img src>`에 그대로 넣는다.
-- `canReject`는 반려 기능(US6)이 생기기 전까지 항상 false다.
+- `canReject`는 방장이 다른 구성원의 인정된 인증을 볼 때, 오늘이 그룹 시작일부터 종료 다음 날까지이면 true다. 그 밖에는 false다.
+- `myRejections`는 반려된 시각이 최신인 순이다. 오늘 날짜의 반려가 있고 `canUpload`가 true면 다시 올릴 수 있다.
+- 반려된 날의 `TodayEntry.status`는 `REJECTED`이고 `certification`은 `null`이다. 다시 올려 인정되면 `CERTIFIED`로 돌아온다.
 - 사진 형식은 파일 이름이나 Content-Type이 아니라 파일 앞부분 바이트로 판별한다.
 
 ## PC 현황판
@@ -94,7 +96,7 @@ Board = {
   today:   "2026-11-26",
   dates:   ["2026-11-13", ...],              // 시작일 ~ 종료일
   rows:    [{ membershipId, displayName, role,
-              days: [{ date, status, certificationId? }] }],
+              days: [{ date, status, certificationId?, canReject }] }],
   ranking: [{ rank, membershipId, displayName, certifiedDays, totalFine }],
   fines:   [{ membershipId, displayName, totalFine, rawFine, capReached }],
   fund:    12000,                            // 사람별 totalFine의 합
@@ -106,6 +108,7 @@ Board = {
 - `reason` = `MISSED` / `REJECTED`
 - `rawFine`은 상한을 적용하기 전의 합, `totalFine`은 적용한 뒤의 값이다.
 - `days[].certificationId`는 `CERTIFIED` 칸에만 담는다. 방장에게는 `REJECTED` 칸에도 담아 반려한 사진을 다시 볼 수 있게 한다.
+- `days[].canReject`는 지금 보는 사람이 그 칸의 인증을 반려할 수 있으면 true다(`Certification.canReject`와 같은 규칙). 현황판의 사진 창은 이 값이 참일 때만 반려 버튼을 보여 준다.
 - `certificationId`가 없는 칸은 `null`로 내려 준다. 화면은 `/api/certifications/{certificationId}/photo`로 사진을 보여 준다.
 - `rows`와 `fines`는 참여한 순이다. `ledger`는 날짜가 최신인 순이고, 같은 날짜는 나중에 만든 기록이 먼저다.
 - `rank`는 1부터 차례로 붙이고 같은 순위를 공유하지 않는다(인증한 날 수 → 누적 벌금이 적은 순 → 먼저 참여한 순).

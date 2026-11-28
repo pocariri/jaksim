@@ -162,10 +162,10 @@ description: "작심내기 구현 작업 목록"
 
 **Independent Test**: 방장이 반려하면 칸이 "반려"가 되고 구성원에게 반려 안내와 다시 올리기가 보인다 (quickstart.md 13~14)
 
-- [ ] T047 [US6] (백엔드) 반려 테스트 `backend/src/test/java/com/jaksim/certification/RejectionTest.java`: spec.md US6 시나리오 1~7, 9와 Edge Case. 오늘 반려 뒤 재업로드, 재업로드 없이 자정이 지나면 사유 `REJECTED`, 지난 날짜 반려는 바로 벌금, 정산 전에 반려해도 벌금은 한 번, 방장 본인 인증과 방장이 아닌 사람의 반려는 거부, 종료 다음 날까지만 가능, 상한에 닿은 사람은 기록만 남고 누적은 그대로
-- [ ] T048 [US6] (백엔드) 반려 `…/jaksim/certification/CertificationService.java`, `…/jaksim/certification/CertificationController.java`, `…/jaksim/board/TodayService.java`: `POST /api/certifications/{certId}/reject`(그룹 행 잠금 → 권한·기간 검사 → `certification.status`와 `certification.rejected_at` 변경 → `FineReconciler` 호출 → 알림). `Certification.canReject`와 `Today.myRejections`를 채운다. 반려된 사진은 올린 본인과 방장만 볼 수 있게 사진 읽기 권한을 좁히고, 현황판의 `REJECTED` 칸은 방장에게만 `certificationId`를 내려 준다(contracts/api.md). 시연 데이터에 반려된 인증 1건을 더한다(`…/jaksim/admin/DemoSeedService.java`)
-- [ ] T049 [US6] (프론트엔드) 반려 화면 `frontend/src/components/TodayFeed.tsx`, `frontend/src/components/PhotoModal.tsx`, `frontend/src/pages/GroupPhonePage.tsx`: `canReject`가 참일 때만 반려 버튼(누르기 전 확인), 반려된 구성원에게 반려 안내와 다시 올리기, 지난 반려 목록
-- [ ] T050 [US6] (팀장) `./gradlew test` 통과 확인과 quickstart.md 13~14번 검증
+- [X] T047 [US6] (백엔드) 반려 테스트 `backend/src/test/java/com/jaksim/certification/RejectionTest.java`: spec.md US6 시나리오 1~7, 9와 Edge Case. 오늘 반려 뒤 재업로드, 재업로드 없이 자정이 지나면 사유 `REJECTED`, 지난 날짜 반려는 바로 벌금, 정산 전에 반려해도 벌금은 한 번, 방장 본인 인증과 방장이 아닌 사람의 반려는 거부, 종료 다음 날까지만 가능, 상한에 닿은 사람은 기록만 남고 누적은 그대로
+- [X] T048 [US6] (백엔드) 반려 `…/jaksim/certification/CertificationService.java`, `…/jaksim/certification/CertificationController.java`, `…/jaksim/board/TodayService.java`: `POST /api/certifications/{certId}/reject`(그룹 행 잠금 → 권한·기간 검사 → `certification.status`와 `certification.rejected_at` 변경 → `FineReconciler` 호출 → 알림). `Certification.canReject`와 `Today.myRejections`를 채운다. 반려된 사진은 올린 본인과 방장만 볼 수 있게 사진 읽기 권한을 좁히고, 현황판의 `REJECTED` 칸은 방장에게만 `certificationId`를 내려 준다(contracts/api.md). 시연 데이터에 반려된 인증 1건을 더한다(`…/jaksim/admin/DemoSeedService.java`)
+- [X] T049 [US6] (프론트엔드) 반려 화면 `frontend/src/components/TodayFeed.tsx`, `frontend/src/components/PhotoModal.tsx`, `frontend/src/pages/GroupPhonePage.tsx`: `canReject`가 참일 때만 반려 버튼(누르기 전 확인), 반려된 구성원에게 반려 안내와 다시 올리기, 지난 반려 목록
+- [X] T050 [US6] (팀장) `./gradlew test` 통과 확인과 quickstart.md 13~14번 검증
 
 **Checkpoint**: 반려가 벌금과 현황판에 반영된다
 
