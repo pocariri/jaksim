@@ -125,6 +125,14 @@ Board = {
 `Exemption` = `{ id, membershipId, displayName, date, reason, status, createdAt, decidedAt? }`
 `status` = `PENDING` / `APPROVED` / `REJECTED` (처리 기간이 지난 `PENDING`은 `REJECTED`로 내려 준다)
 
+- 목록은 최근에 낸 순이다. 방장에게는 대기·승인·거절을 모두 준다. 대기 목록은 화면이 `PENDING`만 골라 보여 준다.
+- 신청은 오늘이 그룹 시작일~종료일일 때만, 오늘부터 종료일까지의 날짜로 할 수 있다. 사유는 앞뒤 공백을 빼고 1~100자다.
+- 신청 오류: 지난 날짜 400 `INVALID_INPUT`, 기간 밖 409 `OUT_OF_PERIOD`, 중복 409 `ALREADY_REQUESTED`, 인증한 날 409 `ALREADY_CERTIFIED`. 반려만 된 날과 거절된 날은 다시 신청할 수 있다.
+- 승인·거절 오류: 방장이 아니면 403, 처리 기간(종료 다음 날까지) 밖 409 `OUT_OF_PERIOD`, 이미 처리됨 409 `ALREADY_DECIDED`.
+- 승인하면 그날 이미 붙은 벌금을 취소한다. 정산 내역에는 `cancelled: true`로 남는다.
+- 면제된 날에도 사진을 올릴 수 있다(`canUpload` true, `status` `EXEMPT`). 올리면 `CERTIFIED`가 되고, 그 인증이 반려되면 벌금 없이 `EXEMPT`로 돌아온다.
+- 앞날의 승인된 면제는 현황판에서 `EXEMPT`, 대기·거절은 `FUTURE`로 보인다.
+
 API에서는 인증과 면제 모두 `reject` / `REJECTED`를 쓰지만, 화면 문구는 명세를 따라 인증은 "반려", 면제는 "거절"로 구분한다.
 
 ## 실시간 알림 (SSE)

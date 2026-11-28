@@ -177,9 +177,9 @@ description: "작심내기 구현 작업 목록"
 
 **Independent Test**: 상한이 있는 그룹에서 상한을 넘게 빠져도 누적 벌금이 상한에서 멈춘다 (quickstart.md 15)
 
-- [ ] T051 [P] [US7] (백엔드) 상한 테스트 `backend/src/test/java/com/jaksim/fine/FineCapTest.java`: spec.md US7 시나리오 1~6. 상한보다 작은 하루 벌금 차이로 남았을 때, 벌금 취소 뒤 다시 계산, 상한이 하루 벌금보다 작으면 그룹 만들기 거부(data-model.md `bet_group.fine_cap`)
-- [ ] T052 [US7] (프론트엔드) 상한 표시 `frontend/src/components/FineSummary.tsx`, `frontend/src/pages/GroupPhonePage.tsx`, `frontend/src/pages/BoardPage.tsx`: 그룹 정보에 상한 표시, 현황판에 "상한 도달" 표시 (입력 칸은 T020에서 만들었다)
-- [ ] T053 [US7] (팀장) `./gradlew test` 통과 확인과 quickstart.md 15번 검증
+- [X] T051 [P] [US7] (백엔드) 상한 테스트 `backend/src/test/java/com/jaksim/fine/FineCapTest.java`: spec.md US7 시나리오 1~6. 상한보다 작은 하루 벌금 차이로 남았을 때, 벌금 취소 뒤 다시 계산, 상한이 하루 벌금보다 작으면 그룹 만들기 거부(data-model.md `bet_group.fine_cap`)
+- [X] T052 [US7] (프론트엔드) 상한 표시 `frontend/src/components/FineSummary.tsx`, `frontend/src/pages/GroupPhonePage.tsx`, `frontend/src/pages/BoardPage.tsx`: 그룹 정보에 상한 표시, 현황판에 "상한 도달" 표시 (입력 칸은 T020에서 만들었다)
+- [X] T053 [US7] (팀장) `./gradlew test` 통과 확인과 quickstart.md 15번 검증
 
 **Checkpoint**: 상한이 화면과 계산에 반영된다
 
@@ -193,12 +193,12 @@ description: "작심내기 구현 작업 목록"
 
 **시간이 모자라면 이 단계를 통째로 뺀다 (헌법 I). 빼더라도 앞 단계들은 그대로 동작한다**
 
-- [ ] T054 [US8] (백엔드) 면제 엔티티 `…/jaksim/exemption/Exemption.java`, `…/jaksim/exemption/ExemptionRepository.java`: data-model.md의 `exemption.membership_id`, `exemption.exempt_date`, `exemption.reason`, `exemption.status`, `exemption.created_at`, `exemption.decided_at`
-- [ ] T055 [US8] (백엔드) 면제 테스트 `backend/src/test/java/com/jaksim/exemption/ExemptionTest.java`: spec.md US8 시나리오 1~7과 Edge Case. 승인된 날은 벌금 없음, 대기 중 자정이 지나면 벌금, 나중에 승인하면 벌금 취소, 지난 날짜·중복·인증한 날 신청 거부, 거절 뒤 재신청, 방장 본인은 바로 승인, 면제된 날의 인증이 반려되면 벌금 없이 면제 표시(US6 시나리오 8), 종료 다음 날이 지나면 대기 신청은 거절로 취급, 상한과 겹칠 때(US7 시나리오 6)
-- [ ] T056 [US8] (백엔드) 면제 서비스와 API `…/jaksim/exemption/ExemptionService.java`, `…/jaksim/exemption/ExemptionController.java`: contracts/api.md "사정 면제"의 네 주소. 모든 변경은 그룹 행 잠금 뒤에 하고, 승인하면 `FineReconciler`를 부르고, 변경마다 알림을 보낸다
-- [ ] T057 [US8] (백엔드) 면제 연결 `…/jaksim/fine/SettlementService.java`, `…/jaksim/certification/CertificationService.java`, `…/jaksim/board/BoardService.java`, `…/jaksim/board/TodayService.java`, `…/jaksim/admin/DemoSeedService.java`: 정산·반려·현황판·오늘 화면이 승인된 면제를 실제로 조회해 넘기게 한다(지금까지 거짓으로 넘기던 인자). 시연 데이터에 승인된 면제 1건을 더한다
-- [ ] T058 [US8] (프론트엔드) 면제 화면 `frontend/src/components/ExemptionSection.tsx`, `frontend/src/pages/GroupPhonePage.tsx`: 면제 신청 폼(날짜, 사유), 내 신청 목록과 상태, 방장에게만 보이는 대기 목록과 승인·거절 버튼
-- [ ] T059 [US8] (팀장) `./gradlew test` 통과 확인과 quickstart.md 16~17번 검증
+- [X] T054 [US8] (백엔드) 면제 엔티티 `…/jaksim/exemption/Exemption.java`, `…/jaksim/exemption/ExemptionRepository.java`: data-model.md의 `exemption.membership_id`, `exemption.exempt_date`, `exemption.reason`, `exemption.status`, `exemption.created_at`, `exemption.decided_at`
+- [X] T055 [US8] (백엔드) 면제 테스트 `backend/src/test/java/com/jaksim/exemption/ExemptionTest.java`: spec.md US8 시나리오 1~7과 Edge Case. 승인된 날은 벌금 없음, 대기 중 자정이 지나면 벌금, 나중에 승인하면 벌금 취소, 지난 날짜·중복·인증한 날 신청 거부, 거절 뒤 재신청, 방장 본인은 바로 승인, 면제된 날의 인증이 반려되면 벌금 없이 면제 표시(US6 시나리오 8), 종료 다음 날이 지나면 대기 신청은 거절로 취급, 상한과 겹칠 때(US7 시나리오 6)
+- [X] T056 [US8] (백엔드) 면제 서비스와 API `…/jaksim/exemption/ExemptionService.java`, `…/jaksim/exemption/ExemptionController.java`: contracts/api.md "사정 면제"의 네 주소. 모든 변경은 그룹 행 잠금 뒤에 하고, 승인하면 `FineReconciler`를 부르고, 변경마다 알림을 보낸다
+- [X] T057 [US8] (백엔드) 면제 연결 `…/jaksim/fine/SettlementService.java`, `…/jaksim/certification/CertificationService.java`, `…/jaksim/board/BoardService.java`, `…/jaksim/board/TodayService.java`, `…/jaksim/admin/DemoSeedService.java`: 정산·반려·현황판·오늘 화면이 승인된 면제를 실제로 조회해 넘기게 한다(지금까지 거짓으로 넘기던 인자). 시연 데이터에 승인된 면제 1건을 더한다
+- [X] T058 [US8] (프론트엔드) 면제 화면 `frontend/src/components/ExemptionSection.tsx`, `frontend/src/pages/GroupPhonePage.tsx`: 면제 신청 폼(날짜, 사유), 내 신청 목록과 상태, 방장에게만 보이는 대기 목록과 승인·거절 버튼
+- [X] T059 [US8] (팀장) `./gradlew test` 통과 확인과 quickstart.md 16~17번 검증
 
 **Checkpoint**: 여덟 가지 기능이 모두 동작한다
 
