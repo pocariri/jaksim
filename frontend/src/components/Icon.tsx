@@ -16,6 +16,7 @@ import crown12 from '../assets/icons/crown-12.svg'
 import image32 from '../assets/icons/image-32.svg'
 import info20 from '../assets/icons/info-20.svg'
 import plus16 from '../assets/icons/plus-16.svg'
+import refresh20 from '../assets/icons/refresh-20.svg'
 import users16 from '../assets/icons/users-16.svg'
 import users24 from '../assets/icons/users-24.svg'
 import x12 from '../assets/icons/x-12.svg'
@@ -33,6 +34,7 @@ const SOURCES = {
   image: { 32: image32 },
   info: { 20: info20 },
   plus: { 16: plus16 },
+  refresh: { 20: refresh20 },
   users: { 16: users16, 24: users24 },
   x: { 12: x12, 16: x16 },
 } as const

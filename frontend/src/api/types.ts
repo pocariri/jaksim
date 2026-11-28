@@ -120,6 +120,7 @@ export interface Certification {
   uploadedAt: DateTimeString
   /** 사진을 내려 주는 주소. 화면은 이 값을 그대로 img의 src로 쓴다. */
   photoUrl: string
+  /** 지금 보는 사람이 이 인증을 반려할 수 있으면 true(방장, 남의 인증, 반려 가능 기간). 화면은 true일 때만 반려 버튼을 보여 준다. */
   canReject: boolean
 }
 
@@ -148,7 +149,7 @@ export interface Today {
   my: TodayEntry
   /** 화면은 my와 같은 membershipId가 들어 있어도 빼고 친구 목록으로 쓴다. */
   members: TodayEntry[]
-  /** US6 전까지 서버는 빈 목록을 내려 준다. */
+  /** 내 인증 가운데 반려된 것(최신순). date가 오늘이면 다시 올릴 수 있는 반려, 그 밖은 지난 반려다. */
   myRejections: Rejection[]
 }
 
@@ -159,6 +160,11 @@ export interface BoardDay {
   status: DayStatus
   /** CERTIFIED 칸에만 담긴다. 방장에게는 REJECTED 칸에도 담긴다. */
   certificationId?: number | null
+  /**
+   * 지금 보는 사람이 이 칸의 인증을 반려할 수 있으면 true(Certification.canReject와 같은 규칙).
+   * 화면은 true일 때만 반려 버튼을 보여 준다. 값이 빠져 와도 false로 본다.
+   */
+  canReject?: boolean
 }
 
 export interface BoardRow {

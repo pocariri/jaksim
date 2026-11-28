@@ -3,17 +3,19 @@
 // - Empty(올리기 전, canUpload): 안내 + "사진 올리기" 버튼(실제 input type=file에 이름표를 연결)
 // - Uploading(올리는 중): 사진 자리에 32px 돌림 기호 + "올리는 중…", 버튼은 처리 중
 // - Done(올린 뒤): 내 사진 + "오후 2:31에 올렸어요". 다시 올릴 수 없다
-// - Rejected(반려 안내 + 다시 올리기)는 US6에서 만든다. 지금은 canUpload이면 Empty 모양에 반려 배지만 보인다.
+// - Rejected(오늘 인증이 반려됐고 다시 올릴 수 있음: rejectedToday가 있고 canUpload): "반려" 배지 + 반려 안내(Alert Warning)
+//   + "다시 올리기" 버튼. 다시 올리는 흐름(줄이기, 올리는 중, 오류)은 Empty와 같다.
 // 그룹 기간이 아닐 때는 이 카드 대신 화면이 Alert(Info)를 보여 준다(GroupPhonePage).
 //
 // 고른 사진은 resizeImage로 긴 변 1600px 이하 JPEG로 줄인 뒤 'photo' 필드로 올린다.
 // 서버 오류(형식 400, 크기 413, 기간 아님·이미 인증함 409)는 서버 message를 그대로 Alert로 보여 준다.
-// 올리는 중·올린 뒤는 role="status"로, 오류는 role="alert"로 화면 낭독기에 알린다.
+// 올리는 중·올린 뒤·반려 안내는 role="status"로, 오류는 role="alert"로 화면 낭독기에 알린다.
+// (반려 안내는 화면을 연 채 실시간 알림으로 반려가 반영될 때 읽힌다.)
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useId, useRef, type ChangeEvent, type MouseEvent } from 'react'
 import { ApiError } from '../api/client'
 import { todayQueryKey, uploadCertification } from '../api/today'
-import type { Certification, Today, TodayEntry } from '../api/types'
+import type { Certification, Rejection, Today, TodayEntry } from '../api/types'
 import { formatKoreanDate, formatTime } from '../lib/format'
 import { resizeImage } from '../lib/resizeImage'
 import { Alert } from './Alert'
@@ -29,7 +31,11 @@ interface PhotoUploadProps {
   date: string
   my: TodayEntry
   canUpload: boolean
+  /** 오늘 날짜의 반려(Today.myRejections 가운데 date가 오늘인 것). 없으면 null. */
+  rejectedToday: Rejection | null
 }
+
+const REJECTED_NOTICE = '방장이 오늘 인증을 반려했어요. 자정 전까지 다시 올릴 수 있어요.'
 
 /** 올린 결과를 오늘 화면 데이터에 바로 넣는다. 서버에서도 다시 불러온다. */
 function applyCertification(today: Today | undefined, certification: Certification): Today | undefined {
@@ -41,10 +47,11 @@ function applyCertification(today: Today | undefined, certification: Certificati
   }
 }
 
-export function PhotoUpload({ groupId, date, my, canUpload }: PhotoUploadProps) {
+export function PhotoUpload({ groupId, date, my, canUpload, rejectedToday }: PhotoUploadProps) {
   const queryClient = useQueryClient()
   const inputId = useId()
   const hintId = useId()
+  const noticeId = useId()
   const titleRef = useRef<HTMLHeadingElement>(null)
 
   const mutation = useMutation({
@@ -65,6 +72,8 @@ export function PhotoUpload({ groupId, date, my, canUpload }: PhotoUploadProps) 
 
   const certification = my.certification ?? null
   const uploading = mutation.isPending
+  // Rejected 모양: 오늘 인증이 반려됐고 아직 다시 올리지 않았으며 올릴 수 있을 때
+  const rejected = !certification && canUpload && rejectedToday !== null
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget
@@ -80,12 +89,14 @@ export function PhotoUpload({ groupId, date, my, canUpload }: PhotoUploadProps) 
     if (uploading) event.preventDefault()
   }
 
-  const badgeStatus = my.status === 'FUTURE' ? null : my.status
+  const badgeStatus = rejected ? 'REJECTED' : my.status === 'FUTURE' ? null : my.status
   const status = uploading
     ? '사진을 올리는 중이에요.'
     : mutation.isSuccess && certification
       ? '사진을 올렸어요. 오늘 인증을 마쳤어요.'
-      : ''
+      : rejected
+        ? REJECTED_NOTICE
+        : ''
 
   // 409를 받아 다시 불러온 뒤 Done 등으로 바뀌어도 서버 문장은 남겨 둔다.
   const errorAlert = mutation.isError && <Alert key={mutation.submittedAt}>{mutation.error.message}</Alert>
@@ -115,6 +126,16 @@ export function PhotoUpload({ groupId, date, my, canUpload }: PhotoUploadProps) 
             <Spinner size={32} className="text-ink-sub" />
             <p className="text-sm font-medium text-ink-sub">올리는 중…</p>
           </div>
+        ) : rejected ? (
+          <>
+            {/* Figma PhotoUpload State=Rejected: 안내 문장만 보이고 받는 형식은 화면 낭독기에만 알린다. */}
+            <div id={noticeId} className="w-full">
+              <Alert tone="warning">{REJECTED_NOTICE}</Alert>
+            </div>
+            <p id={hintId} className="sr-only">
+              JPEG · PNG · WebP, 10MB 이하
+            </p>
+          </>
         ) : (
           <div className="flex w-full flex-col items-center gap-2 rounded-2xl border border-dashed border-line-strong bg-subtle px-4 py-8 text-center">
             <Icon name="camera" size={32} className="text-accent" />
@@ -133,7 +154,7 @@ export function PhotoUpload({ groupId, date, my, canUpload }: PhotoUploadProps) 
             type="file"
             accept="image/*"
             className="peer sr-only"
-            aria-describedby={uploading ? undefined : hintId}
+            aria-describedby={uploading ? undefined : rejected ? `${noticeId} ${hintId}` : hintId}
             aria-disabled={uploading || undefined}
             onClick={handleInputClick}
             onChange={handleChange}
@@ -145,8 +166,12 @@ export function PhotoUpload({ groupId, date, my, canUpload }: PhotoUploadProps) 
               uploading ? 'cursor-progress' : 'cursor-pointer active:bg-accent-pressed'
             }`}
           >
-            {uploading ? <Spinner size={20} /> : <Icon name="camera" size={20} />}
-            {uploading ? '올리는 중' : '사진 올리기'}
+            {uploading ? (
+              <Spinner size={20} />
+            ) : (
+              <Icon name={rejected ? 'refresh' : 'camera'} size={20} />
+            )}
+            {uploading ? '올리는 중' : rejected ? '다시 올리기' : '사진 올리기'}
           </label>
         </div>
       </>

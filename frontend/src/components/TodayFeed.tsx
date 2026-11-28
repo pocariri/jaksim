@@ -1,16 +1,25 @@
-// 폰 화면의 "친구들의 오늘 사진" (Figma 10:581의 친구 사진 영역, FriendPhotoCard 7:296).
+// 폰 화면의 "친구들의 오늘 사진" (Figma 10:581의 친구 사진 영역, FriendPhotoCard 7:296, 방장 화면 10:1013).
 // 제목 줄(제목 + "4명 중 2명 인증") 아래 2열(가로 16px, 세로 12px 간격).
 // - 인증(CERTIFIED): 1:1 사진 + 이름 + 올린 시각
+//   + Viewer=Owner: certification.canReject가 참일 때만 "반려" 버튼(연회색 보조, 작은 것, 폭 가득).
+//     누르면 반려 확인 창(RejectDialog)이 뜬다.
 // - 그 밖: 점선 빈 자리 안에 상태 배지 + 이름 + 안내 문장(미인증은 "아직 안 올렸어요")
-// 사진 크게 보기(PhotoViewer)와 방장의 반려 버튼(US6)은 아직 없다.
-import type { TodayEntry } from '../api/types'
+// 반려에 성공하면 그 카드를 "반려됨"으로 바로 바꾸고(서버에서도 다시 불러온다), 포커스를 그 카드로 옮기고,
+// 결과를 role="status"로 알린다. 사진 크게 보기(PhotoViewer)는 폰 화면에 아직 없다.
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
+import { todayQueryKey } from '../api/today'
+import type { Certification, Today, TodayEntry } from '../api/types'
 import { formatKoreanDate, formatTime } from '../lib/format'
 import { DayStatusBadge } from './Badge'
+import { Button } from './Button'
 import { CARD } from './cardStyle'
 import { CertificationPhoto } from './CertificationPhoto'
 import { EmptyState } from './EmptyState'
+import { RejectDialog, type RejectTarget } from './RejectDialog'
 
 interface TodayFeedProps {
+  groupId: number
   /** 나를 뺀 구성원(서버가 내려 준 순서) */
   friends: TodayEntry[]
   /** 오늘 날짜(Today.date) */
@@ -26,8 +35,47 @@ const CAPTION: Record<Exclude<TodayEntry['status'], 'CERTIFIED'>, string> = {
   FUTURE: '아직 시작 전이에요',
 }
 
-export function TodayFeed({ friends, date }: TodayFeedProps) {
+/**
+ * 반려한 인증을 오늘 화면 데이터에서 바로 뺀다. TodayEntry.certification에는 인정된 인증만 담기므로(contracts/api.md)
+ * 그 사람의 오늘 상태를 반려로 두고 사진을 비운다. 서버에서 다시 불러오면 서버 값으로 바뀐다.
+ */
+function applyRejection(today: Today | undefined, rejected: Certification): Today | undefined {
+  if (!today) return today
+  const update = (entry: TodayEntry): TodayEntry =>
+    entry.certification?.id === rejected.id ? { ...entry, status: 'REJECTED', certification: null } : entry
+  return { ...today, my: update(today.my), members: today.members.map(update) }
+}
+
+export function TodayFeed({ groupId, friends, date }: TodayFeedProps) {
+  const queryClient = useQueryClient()
   const certifiedCount = friends.filter((friend) => friend.status === 'CERTIFIED').length
+  const listRef = useRef<HTMLUListElement>(null)
+
+  // 반려 확인 창을 연 카드. membershipId는 반려 뒤 포커스를 옮길 카드다.
+  const [rejecting, setRejecting] = useState<(RejectTarget & { membershipId: number }) | null>(null)
+  const [announcement, setAnnouncement] = useState('')
+  // 확인 창이 닫힌 뒤 포커스를 옮길 카드. 반려에 성공하면 반려 버튼이 사라지므로 늘 카드로 옮기고(always),
+  // 취소했을 때는 확인 창이 누른 버튼으로 돌려주되 그 버튼이 그새 사라졌을 때만(실시간 갱신 등) 카드로 옮긴다.
+  // 확인 창이 닫히는 렌더(rejecting이 null이 됨) 뒤에 처리한다. 확인 창의 정리(누른 버튼으로 돌려주기)가 먼저 돈다.
+  const focusRequest = useRef<{ membershipId: number; always: boolean } | null>(null)
+
+  useEffect(() => {
+    const request = focusRequest.current
+    if (rejecting !== null || request === null) return
+    focusRequest.current = null
+    const active = document.activeElement
+    const lost = active === null || active === document.body
+    if (request.always || lost) {
+      listRef.current?.querySelector<HTMLElement>(`[data-member-card="${request.membershipId}"]`)?.focus()
+    }
+  }, [rejecting])
+
+  function handleRejected(target: RejectTarget & { membershipId: number }, certification: Certification) {
+    queryClient.setQueryData<Today>(todayQueryKey(groupId), (old) => applyRejection(old, certification))
+    setRejecting(null)
+    focusRequest.current = { membershipId: target.membershipId, always: true }
+    setAnnouncement(`${target.displayName}님의 오늘 인증을 반려했어요.`)
+  }
 
   return (
     <section aria-labelledby="today-feed-title" className="flex w-full flex-col gap-3">
@@ -50,31 +98,83 @@ export function TodayFeed({ friends, date }: TodayFeedProps) {
           />
         </div>
       ) : (
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-3">
+        <ul ref={listRef} className="grid grid-cols-2 gap-x-4 gap-y-3">
           {friends.map((friend) => (
             <li key={friend.membershipId} className="min-w-0">
-              <FriendPhotoCard friend={friend} date={date} />
+              <FriendPhotoCard
+                friend={friend}
+                date={date}
+                onReject={(certification) =>
+                  setRejecting({
+                    certificationId: certification.id,
+                    displayName: friend.displayName,
+                    date,
+                    membershipId: friend.membershipId,
+                  })
+                }
+              />
             </li>
           ))}
         </ul>
+      )}
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
+      {rejecting && (
+        <RejectDialog
+          groupId={groupId}
+          target={rejecting}
+          today={date}
+          onCancel={() => {
+            focusRequest.current = { membershipId: rejecting.membershipId, always: false }
+            setRejecting(null)
+          }}
+          onRejected={(certification) => handleRejected(rejecting, certification)}
+        />
       )}
     </section>
   )
 }
 
-function FriendPhotoCard({ friend, date }: { friend: TodayEntry; date: string }) {
+function FriendPhotoCard({
+  friend,
+  date,
+  onReject,
+}: {
+  friend: TodayEntry
+  date: string
+  onReject: (certification: Certification) => void
+}) {
   const certification = friend.status === 'CERTIFIED' ? friend.certification : null
+  // 반려에 성공하면 포커스를 이 틀로 옮긴다(tabIndex=-1: Tab 순서에는 들지 않는다).
+  const frame = {
+    'data-member-card': friend.membershipId,
+    tabIndex: -1,
+    className: 'flex flex-col gap-2 rounded-xl',
+  }
 
   if (certification) {
     const time = formatTime(certification.uploadedAt)
     return (
-      <div className="flex flex-col gap-2">
+      <div {...frame}>
         <CertificationPhoto
           src={certification.photoUrl}
           alt={`${friend.displayName}님의 오늘(${formatKoreanDate(date)}) 인증 사진${time ? `, ${time}에 올림` : ''}`}
           className="aspect-square rounded-xl"
         />
         <Info name={friend.displayName} caption={time || '인증했어요'} />
+        {certification.canReject && (
+          <Button
+            variant="secondary"
+            size="small"
+            className="w-full"
+            aria-label={`${friend.displayName}님의 오늘 인증 반려`}
+            aria-haspopup="dialog"
+            onClick={() => onReject(certification)}
+          >
+            반려
+          </Button>
+        )}
       </div>
     )
   }
@@ -82,7 +182,7 @@ function FriendPhotoCard({ friend, date }: { friend: TodayEntry; date: string })
   // 인증인데 사진 정보가 빠진 경우도 배지로 상태는 알린다.
   const status = friend.status
   return (
-    <div className="flex flex-col gap-2">
+    <div {...frame}>
       <div className="flex aspect-square w-full items-center justify-center rounded-xl border border-dashed border-line-default bg-subtle">
         {status !== 'FUTURE' && <DayStatusBadge status={status} />}
       </div>

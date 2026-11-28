@@ -1,44 +1,53 @@
-// 사진 크게 보기 창(Figma PhotoViewer 8:272 Viewer=Member, 화면 12:3606).
+// 사진 크게 보기 창(Figma PhotoViewer 8:272, 화면 12:3606 사진 크게 보기(방장)).
 // 이름 + 상태 배지, 날짜, 사진(4:3 자리, 사진은 비율을 지킨다), 닫기. 뒤에는 bg/scrim 막을 깐다.
-// 반려 버튼(Viewer=Owner)은 반려 기능(US6)에서 더한다.
+// Viewer=Owner: canReject가 참일 때만 사진 아래에 "반려" 버튼(연회색 보조, 큰 것, 폭 가득).
+// 누르면 이 창 위에 반려 확인 창(RejectDialog)이 뜨고, 반려에 성공하면 onRejected를 부른다(쓰는 쪽이 이 창을 닫는다).
 //
 // 접근성
 // - role="dialog", aria-modal, 이름(제목)으로 창 이름을 단다.
 // - 열리면 닫기 버튼으로 포커스를 옮긴다. Tab·Shift+Tab은 창 안에서만 돈다(창 뒤 화면은 inert).
 // - Esc, 닫기 버튼, 창 바깥(막) 누르기로 닫는다. 닫으면 연 칸으로 포커스를 돌려준다(돌려주는 일은 쓰는 쪽이 한다).
+// - 반려 확인 창이 떠 있는 동안 이 창도 inert가 되고, 확인 창을 취소하면 "반려" 버튼으로 포커스가 돌아온다.
 // - 열려 있는 동안 창 뒤 화면은 스크롤되지 않는다.
-import { useEffect, useRef, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { certificationPhotoUrl } from '../api/board'
+import type { DateString } from '../api/types'
 import { formatKoreanDate } from '../lib/format'
+import { trapTab, useModalLayer } from '../lib/modalLayer'
 import { DayStatusBadge } from './Badge'
 import { Button } from './Button'
 import type { PhotoTarget } from './CalendarTable'
 import { CertificationPhoto } from './CertificationPhoto'
+import { RejectDialog } from './RejectDialog'
 
 interface PhotoModalProps {
   target: PhotoTarget
+  groupId: number
+  /** Board.today. 반려 확인 창의 안내(오늘이면 다시 올릴 수 있음)에 쓴다. */
+  today: DateString
+  /** 지금 보는 사람이 이 칸의 인증을 반려할 수 있는지(Board 칸의 canReject) */
+  canReject: boolean
   onClose: () => void
+  /** 반려에 성공했을 때 */
+  onRejected: () => void
 }
 
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
-
-export function PhotoModal({ target, onClose }: PhotoModalProps) {
+export function PhotoModal({ target, groupId, today, canReject, onClose, onRejected }: PhotoModalProps) {
+  const layerRef = useRef<HTMLDivElement>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
+  const [confirming, setConfirming] = useState(false)
 
   // 창 뒤 화면: 스크롤을 막고, 키보드·화면 낭독기가 닿지 않게 inert로 둔다.
+  useModalLayer(layerRef)
+
+  // 열릴 때 닫기 버튼으로 포커스를 옮긴다. 반려 확인 창이 닫혔는데 "반려" 버튼이 그새 사라졌으면
+  // (실시간 갱신으로 반려할 수 없게 되는 등) 포커스가 창 밖으로 빠지지 않게 닫기 버튼으로 옮긴다.
   useEffect(() => {
-    const root = document.getElementById('root')
-    const { overflow } = document.body.style
-    document.body.style.overflow = 'hidden'
-    root?.setAttribute('inert', '')
-    closeRef.current?.focus()
-    return () => {
-      document.body.style.overflow = overflow
-      root?.removeAttribute('inert')
-    }
-  }, [])
+    if (confirming) return
+    if (!dialogRef.current?.contains(document.activeElement)) closeRef.current?.focus()
+  }, [confirming])
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === 'Escape') {
@@ -46,19 +55,7 @@ export function PhotoModal({ target, onClose }: PhotoModalProps) {
       onClose()
       return
     }
-    if (event.key !== 'Tab' || !dialogRef.current) return
-    const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE))
-    if (focusable.length === 0) return
-    const first = focusable[0]
-    const last = focusable[focusable.length - 1]
-    const active = document.activeElement
-    if (event.shiftKey && (active === first || !dialogRef.current.contains(active))) {
-      event.preventDefault()
-      last.focus()
-    } else if (!event.shiftKey && (active === last || !dialogRef.current.contains(active))) {
-      event.preventDefault()
-      first.focus()
-    }
+    trapTab(event, dialogRef.current)
   }
 
   const date = formatKoreanDate(target.date)
@@ -66,6 +63,7 @@ export function PhotoModal({ target, onClose }: PhotoModalProps) {
 
   return createPortal(
     <div
+      ref={layerRef}
       className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose()
@@ -102,7 +100,27 @@ export function PhotoModal({ target, onClose }: PhotoModalProps) {
           fit="contain"
           className="aspect-4/3 rounded-xl"
         />
+        {canReject && (
+          <Button
+            variant="secondary"
+            className="w-full"
+            aria-label={`${target.displayName}님의 ${date} 인증 반려`}
+            aria-haspopup="dialog"
+            onClick={() => setConfirming(true)}
+          >
+            반려
+          </Button>
+        )}
       </div>
+      {confirming && (
+        <RejectDialog
+          groupId={groupId}
+          target={target}
+          today={today}
+          onCancel={() => setConfirming(false)}
+          onRejected={onRejected}
+        />
+      )}
     </div>,
     document.body,
   )

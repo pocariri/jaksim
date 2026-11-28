@@ -1,9 +1,10 @@
-// /g/:groupId 폰 화면 (Figma 10:581 인증 전, 10:693 인증한 뒤)
+// /g/:groupId 폰 화면 (Figma 10:581 인증 전, 10:693 인증한 뒤, 10:793 반려됨, 10:1013 방장, 10:1169 반려 확인 창)
 // 위에서부터: 오늘 영역(TodayHero, 화면 폭 가득), 오늘 인증(PhotoUpload) 또는 기간 아님 안내(Alert Info),
-// 친구들의 오늘 사진(TodayFeed, 기간 중에만), 현황판 보기 링크.
+// 반려된 인증(지난 날짜의 반려가 있을 때만), 친구들의 오늘 사진(TodayFeed, 기간 중에만), 현황판 보기 링크.
 // 폰: 본문 좌우 16px, 위아래 20px, 구역 간격 24px. PC(md 이상): 본문 최대 폭 480px 가운데.
 // 실시간 갱신(US5): useGroupEvents가 알림을 받으면 기존 화면을 둔 채 조용히 다시 불러온다.
-// 반려 안내·다시 올리기·방장의 반려(US6), 사정 면제(US8)는 아직 없다.
+// 반려(US6): 오늘 반려됐으면 PhotoUpload가 반려 안내와 다시 올리기를, 방장에게는 친구 사진 카드에 반려 버튼을 보여 준다.
+// 사정 면제(US8)는 아직 없다.
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { ApiError } from '../api/client'
@@ -15,6 +16,7 @@ import { Button } from '../components/Button'
 import { CARD } from '../components/cardStyle'
 import { EmptyState } from '../components/EmptyState'
 import { PhotoUpload } from '../components/PhotoUpload'
+import { RejectionList } from '../components/RejectionList'
 import { Spinner } from '../components/Spinner'
 import { TodayFeed } from '../components/TodayFeed'
 import { TodayHero } from '../components/TodayHero'
@@ -105,6 +107,10 @@ function TodayView({ groupId, today }: { groupId: number; today: Today }) {
   const friends = today.members.filter((member) => member.membershipId !== today.my.membershipId)
   const everyone = [today.my, ...friends]
   const certifiedCount = everyone.filter((entry) => entry.status === 'CERTIFIED').length
+  // 서버가 빼먹어도 화면이 깨지지 않게 빈 목록으로 본다.
+  const rejections = today.myRejections ?? []
+  const rejectedToday = rejections.find((rejection) => rejection.date === today.date) ?? null
+  const pastRejections = rejections.filter((rejection) => rejection.date !== today.date)
 
   return (
     <div className="flex w-full flex-col">
@@ -117,13 +123,20 @@ function TodayView({ groupId, today }: { groupId: number; today: Today }) {
       />
       <div className={BODY}>
         {today.phase === 'ACTIVE' ? (
-          <PhotoUpload groupId={groupId} date={today.date} my={today.my} canUpload={today.canUpload} />
+          <PhotoUpload
+            groupId={groupId}
+            date={today.date}
+            my={today.my}
+            canUpload={today.canUpload}
+            rejectedToday={rejectedToday}
+          />
         ) : (
           <section aria-label="오늘 인증">
             <Alert tone="info">{PERIOD_NOTICE[today.phase]}</Alert>
           </section>
         )}
-        {today.phase === 'ACTIVE' && <TodayFeed friends={friends} date={today.date} />}
+        {pastRejections.length > 0 && <RejectionList rejections={pastRejections} />}
+        {today.phase === 'ACTIVE' && <TodayFeed groupId={groupId} friends={friends} date={today.date} />}
         <Link
           to={`/g/${groupId}/board`}
           className="inline-flex h-13 w-full items-center justify-center rounded-full bg-neutral px-6 text-base font-bold text-ink active:bg-neutral-pressed"

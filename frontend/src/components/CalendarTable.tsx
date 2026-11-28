@@ -4,8 +4,10 @@
 // - 칸 상태 일곱 가지는 design.md "칸 상태" 표대로 색과 기호를 함께 쓴다. MISSED이면서 오늘이면 "오늘 · 아직" 칸이다.
 // - certificationId가 있는 칸은 button이고 오른쪽 위에 흰 점이 있다. 마우스를 올리거나 포커스하면 2px 짙은 테두리.
 // - 카드보다 표가 넓으면 표 영역만 가로로 스크롤하고 행 머리(이름)는 왼쪽에 고정한다.
+// - REJECTED 칸은 방장에게만 certificationId가 오므로 방장에게만 눌러서 반려한 사진을 다시 볼 수 있다.
+// - 칸마다 data-cell-key(membershipId와 날짜)를 단다. 사진 창을 닫을 때 연 버튼이 사라졌으면 같은 칸을 찾는 데 쓴다.
 import type { BoardDay, BoardRow, DateString, DayStatus } from '../api/types'
-import { ROW_HEADER_WIDTH } from '../lib/boardLayout'
+import { CALENDAR_REGION_ID, cellKey, ROW_HEADER_WIDTH } from '../lib/boardLayout'
 import { formatKoreanDate, formatWeekday } from '../lib/format'
 import { RoleBadge } from './Badge'
 import { Icon } from './Icon'
@@ -13,6 +15,7 @@ import { Icon } from './Icon'
 /** 사진 크게 보기를 열 때 넘기는 칸 정보 */
 export interface PhotoTarget {
   certificationId: number
+  membershipId: number
   displayName: string
   date: DateString
   status: Extract<DayStatus, 'CERTIFIED' | 'REJECTED'>
@@ -127,6 +130,7 @@ export function CalendarTable({ dates, rows, today, onOpenPhoto, className = 'w-
 
       {/* 표가 카드보다 넓으면 이 영역만 가로로 스크롤한다. 키보드로도 스크롤할 수 있게 포커스를 받는다. */}
       <div
+        id={CALENDAR_REGION_ID}
         role="region"
         aria-labelledby="calendar-title"
         tabIndex={0}
@@ -216,7 +220,7 @@ function CalendarRow({
         </span>
       </th>
       {dates.map((date) => (
-        <td key={date} className="p-0">
+        <td key={date} className="p-0" data-cell-key={cellKey(row.membershipId, date)}>
           <Cell row={row} date={date} day={dayByDate.get(date)} isToday={date === today} onOpenPhoto={onOpenPhoto} />
         </td>
       ))}
@@ -262,7 +266,10 @@ function Cell({
         aria-label={`${label}, 사진 보기`}
         aria-haspopup="dialog"
         onClick={(event) =>
-          onOpenPhoto({ certificationId, displayName: row.displayName, date, status }, event.currentTarget)
+          onOpenPhoto(
+            { certificationId, membershipId: row.membershipId, displayName: row.displayName, date, status },
+            event.currentTarget,
+          )
         }
         className="group block cursor-pointer rounded-md"
       >

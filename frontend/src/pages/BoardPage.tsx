@@ -5,7 +5,8 @@
 // - 표 카드 옆에 순위 카드가 들어갈 자리가 있으면 옆에 두고 정산 내역은 그 아래 폭 가득(5명 크기).
 // - 없으면 표 아래에 순위와 정산 내역을 반씩 놓는다(20명 크기). 반씩 놓을 폭도 없으면(폰 등) 차례로 쌓는다.
 // 실시간 갱신(US5): useGroupEvents가 알림을 받으면 기존 화면을 둔 채 조용히 다시 불러온다(열린 사진 창, 스크롤, 포커스 유지).
-// 반려(US6), 면제(US8)는 아직 없다.
+// 반려(US6): 사진 크게 보기 창에서 그 칸의 canReject가 참일 때만 "반려" 버튼이 있고, 성공하면 창을 닫고 결과를 알린다.
+// 면제(US8)는 아직 없다.
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
@@ -24,8 +25,8 @@ import { Ledger } from '../components/Ledger'
 import { PhotoModal } from '../components/PhotoModal'
 import { Ranking } from '../components/Ranking'
 import { Spinner } from '../components/Spinner'
-import { calendarCardWidth } from '../lib/boardLayout'
-import { formatMonthDayWeekday } from '../lib/format'
+import { CALENDAR_REGION_ID, calendarCardWidth, cellKey } from '../lib/boardLayout'
+import { formatKoreanDate, formatMonthDayWeekday } from '../lib/format'
 
 const BODY = 'flex w-full flex-col gap-6 px-4 py-5 md:p-8'
 const NARROW_BODY = 'mx-auto flex w-full flex-col gap-6 px-4 py-5 md:max-w-120 md:px-0 md:py-10'
@@ -138,20 +139,41 @@ function BoardView({ board }: { board: Board }) {
 
   // ---------- 사진 크게 보기 ----------
   const [photo, setPhoto] = useState<PhotoTarget | null>(null)
-  const triggerRef = useRef<HTMLButtonElement | null>(null)
+  const [announcement, setAnnouncement] = useState('')
+  // 창을 연 칸 버튼과 그 칸의 위치. 창을 연 동안 칸이 바뀔 수 있어(실시간 갱신, 반려) 위치도 기억한다.
+  const triggerRef = useRef<{ button: HTMLButtonElement; key: string } | null>(null)
 
   const openPhoto = useCallback((target: PhotoTarget, trigger: HTMLButtonElement) => {
-    triggerRef.current = trigger
+    triggerRef.current = { button: trigger, key: cellKey(target.membershipId, target.date) }
     setPhoto(target)
   }, [])
 
   // 창이 닫히면(창의 inert가 풀린 뒤) 창을 연 칸으로 포커스를 돌려준다.
+  // 그 칸이 그새 버튼이 아닌 칸으로 바뀌었으면(사진을 볼 수 없게 됨) 같은 칸에 새로 생긴 버튼으로, 그것도 없으면
+  // 표의 스크롤 영역으로 옮긴다. 포커스가 문서 맨 앞으로 튀지 않게 하기 위해서다.
   useEffect(() => {
-    if (photo === null && triggerRef.current) {
-      triggerRef.current.focus()
-      triggerRef.current = null
+    const trigger = triggerRef.current
+    if (photo !== null || !trigger) return
+    triggerRef.current = null
+    if (trigger.button.isConnected) {
+      trigger.button.focus()
+      return
     }
+    const sameCell = document.querySelector<HTMLElement>(`[data-cell-key="${trigger.key}"] button`)
+    ;(sameCell ?? document.getElementById(CALENDAR_REGION_ID))?.focus()
   }, [photo])
+
+  // 열린 창의 칸을 지금 데이터에서 다시 찾는다. 같은 인증이 그대로 있을 때만 그 칸의 상태와 canReject를 쓴다.
+  const photoDay = photo
+    ? rows
+        .find((row) => row.membershipId === photo.membershipId)
+        ?.days.find((day) => day.date === photo.date && day.certificationId === photo.certificationId)
+    : undefined
+  const livePhoto: PhotoTarget | null =
+    photo && photoDay && (photoDay.status === 'CERTIFIED' || photoDay.status === 'REJECTED')
+      ? { ...photo, status: photoDay.status }
+      : photo
+  const photoCanReject = photoDay?.canReject === true
 
   const calendar = (
     <CalendarTable
@@ -206,7 +228,22 @@ function BoardView({ board }: { board: Board }) {
         </>
       )}
 
-      {photo && <PhotoModal target={photo} onClose={() => setPhoto(null)} />}
+      {livePhoto && (
+        <PhotoModal
+          target={livePhoto}
+          groupId={group.id}
+          today={today}
+          canReject={photoCanReject}
+          onClose={() => setPhoto(null)}
+          onRejected={() => {
+            setAnnouncement(`${livePhoto.displayName}님의 ${formatKoreanDate(livePhoto.date)} 인증을 반려했어요.`)
+            setPhoto(null)
+          }}
+        />
+      )}
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
     </div>
   )
 }
