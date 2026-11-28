@@ -21,5 +21,6 @@ public record Today(
 		int myTotalFine,
 		@Schema(description = "나의 오늘 상태") TodayEntry my,
 		@Schema(description = "나를 포함한 모든 구성원의 오늘 상태(참여한 순)") List<TodayEntry> members,
-		@Schema(description = "내 인증 가운데 반려된 것(최신순). 반려 기능(US6) 전까지는 빈 목록") List<Rejection> myRejections) {
+		@Schema(description = "내 인증 가운데 반려된 것. 반려된 시각이 최신인 순. 다른 사람의 반려는 담지 않는다. 없으면 빈 목록")
+		List<Rejection> myRejections) {
 }

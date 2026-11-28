@@ -50,7 +50,7 @@ import com.jaksim.support.TestClockConfig;
 
 /**
  * 시연 데이터(contracts/api.md "시연 데이터의 내용"): 기간, 사람(방장은 가상 구성원), 벌금 설정,
- * 기간 중 참여자, 견본 사진, 인증 기록, 정산 함수로 만든 벌금(US4). 반려·면제는 아직 넣지 않는다.
+ * 기간 중 참여자, 견본 사진, 인증 기록, 반려된 인증 1건(US6), 정산 함수로 만든 벌금(US4). 면제는 아직 넣지 않는다.
  * 고정 시계 기준 오늘 = 2026-11-26 → 기간 2026-11-12 ~ 2026-12-03. 테스트용 키와 비밀번호는 비밀이 아닌 아무 값이다.
  */
 @SpringBootTest(properties = { "jaksim.admin-key=" + DemoSeedTest.KEY,
@@ -265,21 +265,58 @@ class DemoSeedTest {
 		assertThat(JsonPath.<List<String>>read(today, "$.members[*].status")).contains("CERTIFIED");
 	}
 
-	// 반려(US6)와 면제(US8)는 그 기능에서 더한다.
+	// T048: 반려된 인증 1건. 시연자(일반 구성원)가 원래 빠진 날인 11-24(시작일부터 12번째 날)에 올렸다가 그날 밤 방장에게 반려됐다.
+	// 원래 빠진 날에 넣었으므로 벌금 금액·공동 기금·순위는 그대로이고, 그날 벌금의 사유만 MISSED에서 REJECTED로 바뀐다.
+	// 면제(US8)는 그 기능에서 더한다.
 	@Test
-	void 반려와_면제는_아직_넣지_않는다() throws Exception {
+	void 반려된_인증이_시연자의_11월_24일에_한_건_있고_면제는_아직_넣지_않는다() throws Exception {
 		String seed = seed();
+		long groupId = groupId(seed);
 
-		assertThat(certificationRepository.findAll()).extracting(Certification::getStatus)
-			.containsOnly(CertificationStatus.APPROVED);
-		String board = board(login("demo"), groupId(seed));
-		assertThat(JsonPath.<List<String>>read(board, "$.rows[*].days[*].status")).doesNotContain("REJECTED",
-				"EXEMPT");
-		assertThat(JsonPath.<List<String>>read(board, "$.ledger[*].reason")).containsOnly("MISSED");
+		List<Certification> rejected = certificationRepository.findAll()
+			.stream()
+			.filter(c -> c.getStatus() == CertificationStatus.REJECTED)
+			.toList();
+		assertThat(rejected).singleElement().satisfies(c -> {
+			assertThat(c.getCertDate()).isEqualTo(LocalDate.of(2026, 11, 24));
+			assertThat(c.getRejectedAt()).isEqualTo(LocalDate.of(2026, 11, 24).atTime(22, 0));
+			assertThat(c.getUploadedAt()).isBefore(c.getRejectedAt());
+		});
+		long rejectedId = rejected.getFirst().getId();
+
+		// 시연자(줄 3)의 11-24(칸 12)는 반려. 시연자에게는 인증 id가 없고, 방장에게는 있다. 이미 반려됐으니 반려 버튼은 없다.
+		String presenterBoard = board(login("demo"), groupId);
+		assertThat(JsonPath.<String>read(presenterBoard, "$.rows[3].displayName")).isEqualTo("시연자");
+		assertThat(JsonPath.<Map<String, Object>>read(presenterBoard, "$.rows[3].days[12]"))
+			.containsEntry("date", "2026-11-24")
+			.containsEntry("status", "REJECTED")
+			.containsEntry("certificationId", null);
+		assertThat(JsonPath.<List<String>>read(presenterBoard, "$.rows[*].days[*].status")).containsOnlyOnce("REJECTED")
+			.doesNotContain("EXEMPT");
+		String ownerBoard = board(login(loginIdWithRole(seed, "OWNER")), groupId);
+		assertThat(JsonPath.<Map<String, Object>>read(ownerBoard, "$.rows[3].days[12]"))
+			.containsEntry("certificationId", (int) rejectedId)
+			.containsEntry("canReject", false);
+
+		// 정산 내역: 12건 가운데 시연자의 11-24 한 건만 사유가 반려다.
+		List<String> reasons = JsonPath.read(presenterBoard, "$.ledger[*].reason");
+		assertThat(reasons.stream().filter("REJECTED"::equals)).hasSize(1);
+		assertThat(reasons.stream().filter("MISSED"::equals)).hasSize(11);
+		assertThat(JsonPath.<List<String>>read(presenterBoard, "$.ledger[?(@.reason == 'REJECTED')].displayName"))
+			.containsExactly("시연자");
+		assertThat(JsonPath.<List<String>>read(presenterBoard, "$.ledger[?(@.reason == 'REJECTED')].date"))
+			.containsExactly("2026-11-24");
+
+		// 시연자의 폰 화면에 반려 안내가 나온다.
+		mockMvc.perform(get("/api/groups/{groupId}/today", groupId).session(login("demo")))
+			.andExpect(jsonPath("$.myRejections.length()").value(1))
+			.andExpect(jsonPath("$.myRejections[0].certificationId").value(rejectedId))
+			.andExpect(jsonPath("$.myRejections[0].date").value("2026-11-24"))
+			.andExpect(jsonPath("$.myRejections[0].rejectedAt").value("2026-11-24T22:00:00+09:00"));
 	}
 
 	// T040: 시연 데이터는 정산 함수로 벌금을 만든다. 기본(unsettledDays=0)은 어제까지 정산한 상태다.
-	// 손 계산(SC-004): 지민 1일, 서연 0일, 도윤 6일, 시연자 3일, 하준 2일 빠짐. 하루 1,000원, 상한 5,000원.
+	// 손 계산(SC-004): 지민 1일, 서연 0일, 도윤 6일, 시연자 3일(그중 11-24는 반려), 하준 2일 빠짐. 하루 1,000원, 상한 5,000원.
 	@Test
 	void 기본값이면_어제까지_정산되어_벌금과_상한_도달이_손_계산과_같다() throws Exception {
 		String seed = seed();
@@ -298,9 +335,10 @@ class DemoSeedTest {
 		assertThat(fineRepository.count()).isEqualTo(12);
 		assertThat(betGroupRepository.findById(groupId(seed)).orElseThrow().getLastSettledDate())
 			.isEqualTo(LocalDate.of(2026, 11, 25));
-		// 정산 내역은 미인증 칸과 하나씩 맞는다(오늘 칸은 아직 벌금 없음).
+		// 정산 내역은 미인증 칸 11개와 반려 칸 1개에 하나씩 맞는다(오늘 칸은 아직 벌금 없음).
 		assertThat(JsonPath.<List<String>>read(board,
-				"$.rows[*].days[?(@.status == 'MISSED' && @.date != '2026-11-26')].date")).hasSize(12);
+				"$.rows[*].days[?(@.status == 'MISSED' && @.date != '2026-11-26')].date")).hasSize(11);
+		assertThat(JsonPath.<List<String>>read(board, "$.rows[*].days[?(@.status == 'REJECTED')].date")).hasSize(1);
 	}
 
 	@Test
@@ -352,6 +390,7 @@ class DemoSeedTest {
 			.isEqualTo(LocalDate.of(2026, 11, 22));
 
 		// quickstart 9·15: 날짜별로 정산하면 벌금이 붙고, 도윤은 5,000원에서 멈춘다. 같은 날짜를 두 번 불러도 그대로다.
+		// 11-24에는 하준(미인증)과 시연자(반려) 두 건이 붙는다.
 		settle("2026-11-23").andExpect(jsonPath("$.finesCreated").value(1));
 		settle("2026-11-23").andExpect(jsonPath("$.finesCreated").value(0));
 		board = board(presenter, groupId);
@@ -364,6 +403,8 @@ class DemoSeedTest {
 		settle("2026-11-24").andExpect(jsonPath("$.finesCreated").value(2));
 		settle("2026-11-25").andExpect(jsonPath("$.finesCreated").value(1));
 		board = board(presenter, groupId);
+		assertThat(JsonPath.<List<String>>read(board, "$.ledger[?(@.date == '2026-11-24')].reason"))
+			.containsExactlyInAnyOrder("MISSED", "REJECTED");
 		assertThat(JsonPath.<List<Integer>>read(board, "$.fines[*].rawFine")).containsExactly(1000, 0, 6000, 3000,
 				2000);
 		assertThat(JsonPath.<List<Integer>>read(board, "$.fines[*].totalFine")).containsExactly(1000, 0, 5000, 3000,
@@ -432,7 +473,10 @@ class DemoSeedTest {
 		String board = board(presenter, groupId(seed));
 
 		List<Integer> certIds = JsonPath.read(board, "$.rows[*].days[?(@.status == 'CERTIFIED')].certificationId");
-		assertThat(certIds).hasSize((int) certificationRepository.count());
+		assertThat(certIds).hasSize((int) certificationRepository.findAll()
+			.stream()
+			.filter(c -> c.getStatus() == CertificationStatus.APPROVED)
+			.count());
 		Set<String> distinct = new HashSet<>();
 		for (Integer certId : certIds) {
 			byte[] photo = mockMvc.perform(get("/api/certifications/{id}/photo", certId).session(presenter))
@@ -445,7 +489,7 @@ class DemoSeedTest {
 			distinct.add(Arrays.toString(Arrays.copyOf(photo, Math.min(photo.length, 4096))) + photo.length);
 		}
 		assertThat(distinct).hasSizeGreaterThanOrEqualTo(4);
-		// 인증마다 사진 저장 폴더에 파일이 하나씩 있다.
+		// 인증마다(반려된 것 포함) 사진 저장 폴더에 파일이 하나씩 있다.
 		assertThat(photoFileCount()).isEqualTo(certificationRepository.count());
 	}
 

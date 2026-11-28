@@ -40,6 +40,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.jayway.jsonpath.JsonPath;
 import com.jaksim.auth.UserRepository;
 import com.jaksim.certification.CertificationRepository;
+import com.jaksim.certification.CertificationStatus;
 import com.jaksim.fine.FineRepository;
 import com.jaksim.fine.SettlementResult;
 import com.jaksim.fine.SettlementService;
@@ -51,7 +52,7 @@ import com.jaksim.support.TestClockConfig;
 
 /**
  * 그룹의 상태를 바꾸는 작업이 커밋된 뒤 그 그룹의 연결에만 changed를 보내는지(contracts/api.md "실시간 알림 (SSE)").
- * 대상: 그룹 참여, 인증 올리기, 정산(벌금 0건이어도 그룹마다), 시연 데이터 다시 만들기. 실패해 롤백된 요청은 보내지 않는다.
+ * 대상: 그룹 참여, 인증 올리기, 반려, 정산(벌금 0건이어도 그룹마다), 시연 데이터 다시 만들기. 실패해 롤백된 요청은 보내지 않는다.
  * 연결은 보낸 글자를 모아 두는 가짜를 앱의 연결 목록에 직접 넣는다. changed를 받는 순간 DB를 읽어, 새 데이터가 이미 보이는지도 본다.
  * 고정 시계 기준 오늘 = 2026-11-26. 테스트용 운영자 키와 비밀번호는 비밀이 아닌 아무 값이다.
  */
@@ -184,6 +185,50 @@ class GroupChangedPublishTest {
 		RecordingEmitter a = connect(groupA);
 
 		uploadJpeg(mockMvc, bob, groupA).andExpect(status().isConflict());
+
+		flush();
+		assertThat(a.text()).doesNotContain("event: changed");
+	}
+
+	// ---- 반려(US6) ----
+
+	@Test
+	void 방장이_반려하면_그_그룹에만_changed가_가고_받는_순간_반려가_보인다() throws Exception {
+		join(mockMvc, bob, inviteA);
+		long cert = id(uploadJpeg(mockMvc, bob, groupA).andReturn().getResponse().getContentAsString());
+		ObservingEmitter a = observe(groupA, () -> certificationRepository.findByGroupId(groupA)
+			.stream()
+			.filter(c -> c.getStatus() == CertificationStatus.REJECTED)
+			.count());
+		RecordingEmitter b = connect(groupB);
+
+		mockMvc.perform(post("/api/certifications/{id}/reject", cert).session(alice)).andExpect(status().isOk());
+
+		await().atMost(Duration.ofSeconds(2)).until(() -> a.text().contains(CHANGED));
+		assertThat(a.seenAtChanged).containsExactly(1L);
+		flush();
+		assertThat(b.text()).doesNotContain("event: changed");
+	}
+
+	@Test
+	void 반려가_실패하면_403이든_409든_보내지_않는다() throws Exception {
+		join(mockMvc, bob, inviteA);
+		long bobCert = id(uploadJpeg(mockMvc, bob, groupA).andReturn().getResponse().getContentAsString());
+		long aliceCert = id(uploadJpeg(mockMvc, alice, groupA).andReturn().getResponse().getContentAsString());
+		mockMvc.perform(post("/api/certifications/{id}/reject", bobCert).session(alice)).andExpect(status().isOk());
+		long bobAgain = id(uploadJpeg(mockMvc, bob, groupA).andReturn().getResponse().getContentAsString());
+		RecordingEmitter a = connect(groupA);
+
+		// 방장이 아닌 사람(403), 방장 본인 인증(409), 이미 반려된 인증(409), 반려 기간이 지난 뒤(409).
+		mockMvc.perform(post("/api/certifications/{id}/reject", aliceCert).session(bob))
+			.andExpect(status().isForbidden());
+		mockMvc.perform(post("/api/certifications/{id}/reject", aliceCert).session(alice))
+			.andExpect(status().isConflict());
+		mockMvc.perform(post("/api/certifications/{id}/reject", bobCert).session(alice))
+			.andExpect(status().isConflict());
+		clock.setToday(LocalDate.of(2026, 12, 11));
+		mockMvc.perform(post("/api/certifications/{id}/reject", bobAgain).session(alice))
+			.andExpect(status().isConflict());
 
 		flush();
 		assertThat(a.text()).doesNotContain("event: changed");

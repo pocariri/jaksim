@@ -61,4 +61,22 @@ class ApiDocsTest {
 					containsString("누적 벌금")));
 	}
 
+	@Test
+	void 반려_API가_한국어_설명과_오류_코드와_함께_문서에_나온다() throws Exception {
+		mockMvc.perform(get("/api/v3/api-docs"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.paths['/api/certifications/{certId}/reject'].post.summary").value("인증 반려하기"))
+			.andExpect(jsonPath("$.paths['/api/certifications/{certId}/reject'].post.description",
+					containsString("CANNOT_REJECT_OWN")))
+			.andExpect(jsonPath("$.paths['/api/certifications/{certId}/reject'].post.description",
+					containsString("ALREADY_REJECTED")))
+			.andExpect(jsonPath("$.paths['/api/certifications/{certId}/reject'].post.description",
+					containsString("OUT_OF_PERIOD")))
+			.andExpect(jsonPath("$.paths['/api/certifications/{certId}/photo'].get.description",
+					containsString("반려된 사진은 올린 본인과 방장만")))
+			.andExpect(jsonPath("$.components.schemas.BoardDay.properties.canReject.description",
+					containsString("반려")))
+			.andExpect(jsonPath("$.components.schemas.Rejection.properties.rejectedAt.example").exists());
+	}
+
 }

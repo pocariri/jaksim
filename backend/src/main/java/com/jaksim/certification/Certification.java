@@ -73,6 +73,15 @@ public class Certification {
 		this.uploadedAt = uploadedAt;
 	}
 
+	/** 반려(US6): APPROVED → REJECTED. 되돌리기는 없다. 이미 반려됐으면 IllegalStateException(부르는 쪽이 먼저 409로 거른다). */
+	public void reject(LocalDateTime at) {
+		if (status != CertificationStatus.APPROVED) {
+			throw new IllegalStateException("이미 반려된 인증이다: " + id);
+		}
+		this.status = CertificationStatus.REJECTED;
+		this.rejectedAt = at;
+	}
+
 	public Long getId() {
 		return id;
 	}

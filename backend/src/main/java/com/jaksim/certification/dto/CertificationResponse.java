@@ -19,8 +19,9 @@ public record CertificationResponse(
 		@Schema(description = "올린 시각(ISO 8601, 한국 시간)", example = "2026-11-26T08:30:00+09:00") OffsetDateTime uploadedAt,
 		@Schema(description = "사진 주소. <img src>에 그대로 넣는다. 같은 그룹 구성원만 받을 수 있다",
 				example = "/api/certifications/12/photo") String photoUrl,
-		@Schema(description = "지금 보는 사람이 이 인증을 반려할 수 있는가. 반려 기능(US6) 전까지는 항상 false",
-				example = "false") boolean canReject) {
+		@Schema(description = "지금 보는 사람이 이 인증을 반려할 수 있는가. 보는 사람이 방장이고, 남이 올린 인정(APPROVED) 인증이며, "
+				+ "오늘이 그룹 시작일 ~ 종료 다음 날 안일 때만 true. 화면은 true일 때만 반려 버튼을 보여 준다",
+				example = "true") boolean canReject) {
 
 	public static CertificationResponse of(Certification certification, boolean canReject) {
 		return new CertificationResponse(certification.getId(), certification.getMembership().getId(),

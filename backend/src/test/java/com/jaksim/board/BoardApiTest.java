@@ -279,15 +279,19 @@ class BoardApiTest {
 			.andExpect(status().isOk());
 	}
 
-	// FR-016: 인정된 인증 없이 반려된 인증만 있는 날은 "반려". 반려 기능(US6) 전이라 DB에서 직접 상태를 바꾼다.
+	// FR-016: 인정된 인증 없이 반려된 인증만 있는 날은 "반려". 여기서는 DB에서 직접 상태를 바꾼다(반려 API는 RejectionTest).
+	// contracts/api.md: REJECTED 칸의 인증 id는 방장(앨리스)에게만 담고, 다른 사람에게는 null이다.
 	@Test
-	void 반려된_인증만_있는_날은_REJECTED이고_인증_id를_담지_않으며_인증한_날로_세지_않는다() throws Exception {
+	void 반려된_인증만_있는_날은_REJECTED이고_인증_id는_방장에게만_담기며_인증한_날로_세지_않는다() throws Exception {
 		jdbcTemplate.update("update certification set status = 'REJECTED', rejected_at = ? where id = ?",
 				TODAY.atTime(11, 0), bobCert1123);
 
 		String json = boardJson(alice);
 
-		assertThat(day(json, 1, 0)).containsEntry("status", "REJECTED").containsEntry("certificationId", null);
+		assertThat(day(json, 1, 0)).containsEntry("status", "REJECTED")
+			.containsEntry("certificationId", (int) bobCert1123);
+		assertThat(day(boardJson(carol), 1, 0)).containsEntry("status", "REJECTED")
+			.containsEntry("certificationId", null);
 		assertThat(JsonPath.<List<Integer>>read(json, "$.ranking[?(@.membershipId == %d)].certifiedDays"
 			.formatted(bobId))).containsExactly(1);
 	}

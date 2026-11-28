@@ -28,6 +28,10 @@ public enum ErrorCode {
 	OUT_OF_PERIOD(HttpStatus.CONFLICT, "그룹 기간이 아니라 인증할 수 없어요."),
 	ALREADY_CERTIFIED(HttpStatus.CONFLICT, "오늘은 이미 인증했어요."),
 
+	// 반려
+	CANNOT_REJECT_OWN(HttpStatus.CONFLICT, "내 인증은 반려할 수 없어요."),
+	ALREADY_REJECTED(HttpStatus.CONFLICT, "이미 반려된 인증이에요."),
+
 	// 정산
 	SETTLE_DATE_NOT_PAST(HttpStatus.BAD_REQUEST, "정산은 어제 날짜까지만 할 수 있어요.");
 

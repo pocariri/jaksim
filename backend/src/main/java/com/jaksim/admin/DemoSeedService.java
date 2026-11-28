@@ -47,9 +47,11 @@ import com.jaksim.realtime.GroupChangedEvent;
 
 /**
  * 시연 데이터(contracts/api.md "시연 데이터의 내용", 헌법 II). 시연 계정과 그 계정들의 그룹을 지우고 처음 상태로 다시 만든다.
- * 지금 넣는 것: 기간, 사람(방장은 가상 구성원), 벌금 설정, 기간 중 참여자, 견본 사진, 인증 기록, 벌금.
+ * 지금 넣는 것: 기간, 사람(방장은 가상 구성원), 벌금 설정, 기간 중 참여자, 견본 사진, 인증 기록, 반려된 인증 1건, 벌금.
  * 벌금은 직접 넣지 않고 정산 함수를 불러 만든다(계산 규칙을 한 곳에 두기 위해). 도윤이 상한(5,000원)에 닿는다.
- * 반려(US6), 면제(US8)는 그 기능을 만들 때 더한다.
+ * 반려된 인증은 시연자(일반 구성원)가 원래 빠진 날(12번째 날 = 오늘-2)에 올렸다가 그날 22:00에 방장에게 반려된 것이다.
+ * 빠진 날에 넣었으므로 벌금 금액·공동 기금·순위는 반려가 없을 때와 같고, 그날 벌금의 사유만 REJECTED가 된다.
+ * 면제(US8)는 그 기능을 만들 때 더한다.
  */
 @Service
 public class DemoSeedService {
@@ -62,18 +64,22 @@ public class DemoSeedService {
 	static final int DAILY_FINE = 1000;
 	static final int FINE_CAP = 5000;
 	static final int MAX_UNSETTLED_DAYS = 5;
+	/** 반려된 인증의 반려 시각. 지난날 인증은 07:00~20:59에 올라가므로 언제나 그 뒤다. */
+	static final LocalTime REJECTED_AT = LocalTime.of(22, 0);
 
 	/**
 	 * 시연에 나오는 사람들(참여한 순). 날짜는 시작일부터 센 번호(0 = 오늘-14, 14 = 오늘)다.
 	 * 방장은 가상 구성원이고, 시연자(demo)는 일반 구성원이다. 시연자의 오늘 인증은 넣지 않는다(시연에서 직접 올린다).
 	 */
 	static final List<Person> PEOPLE = List.of(
-			new Person("demo1", "지민", MemberRole.OWNER, 0, LocalTime.of(8, 0), Set.of(9), true),
-			new Person("demo2", "서연", MemberRole.MEMBER, 0, LocalTime.of(8, 20), Set.of(), false),
-			new Person("demo3", "도윤", MemberRole.MEMBER, 0, LocalTime.of(9, 5), Set.of(2, 5, 6, 10, 11, 13), false),
-			new Person("demo", "시연자", MemberRole.MEMBER, 0, LocalTime.of(10, 30), Set.of(3, 7, 12), false),
+			new Person("demo1", "지민", MemberRole.OWNER, 0, LocalTime.of(8, 0), Set.of(9), Set.of(), true),
+			new Person("demo2", "서연", MemberRole.MEMBER, 0, LocalTime.of(8, 20), Set.of(), Set.of(), false),
+			new Person("demo3", "도윤", MemberRole.MEMBER, 0, LocalTime.of(9, 5), Set.of(2, 5, 6, 10, 11, 13), Set.of(),
+					false),
+			// 12번째 날(오늘-2)에 올린 인증은 방장이 반려했다(시연 데이터의 "반려된 인증 1건").
+			new Person("demo", "시연자", MemberRole.MEMBER, 0, LocalTime.of(10, 30), Set.of(3, 7, 12), Set.of(12), false),
 			// 기간 중간(오늘-7)에 참여한 사람.
-			new Person("demo4", "하준", MemberRole.MEMBER, 7, LocalTime.of(6, 30), Set.of(8, 12), true));
+			new Person("demo4", "하준", MemberRole.MEMBER, 7, LocalTime.of(6, 30), Set.of(8, 12), Set.of(), true));
 
 	/** backend/src/main/resources/demo-photos/ 의 견본 그림(직접 그린 단순한 도형). */
 	static final List<String> PHOTOS = List.of("demo-1.png", "demo-2.png", "demo-3.png", "demo-4.png",
@@ -163,12 +169,16 @@ public class DemoSeedService {
 		return demoPassword;
 	}
 
-	/** 지난날은 빠진 날을 뺀 모든 날, 오늘은 certifiedToday인 사람만 인증을 넣는다. */
+	/**
+	 * 지난날은 빠진 날을 뺀 모든 날, 오늘은 certifiedToday인 사람만 인증을 넣는다.
+	 * 빠진 날 가운데 rejectedDays는 반려된 인증을 넣는다(인정된 인증은 없다).
+	 */
 	private void addCertifications(int index, Person p, Membership membership, LocalDateTime joinedAt,
 			LocalDate start, LocalDateTime now, List<String> newPhotos) {
 		for (int day = p.joinDay(); day <= PAST_DAYS; day++) {
 			boolean isToday = day == PAST_DAYS;
-			if (isToday ? !p.certifiedToday() : p.missedDays().contains(day)) {
+			boolean rejected = !isToday && p.rejectedDays().contains(day);
+			if (!rejected && (isToday ? !p.certifiedToday() : p.missedDays().contains(day))) {
 				continue;
 			}
 			LocalDate date = start.plusDays(day);
@@ -178,8 +188,12 @@ public class DemoSeedService {
 			uploadedAt = latest(uploadedAt, joinedAt.plusMinutes(5));
 			StoredPhoto photo = copyPhoto(PHOTOS.get((index + day) % PHOTOS.size()));
 			newPhotos.add(photo.fileName());
-			certificationRepository
-				.save(new Certification(membership, date, photo.fileName(), photo.contentType(), uploadedAt));
+			Certification certification = new Certification(membership, date, photo.fileName(), photo.contentType(),
+					uploadedAt);
+			if (rejected) {
+				certification.reject(date.atTime(REJECTED_AT));
+			}
+			certificationRepository.save(certification);
 		}
 	}
 
@@ -261,11 +275,22 @@ public class DemoSeedService {
 
 	/**
 	 * @param joinDay 참여한 날(시작일부터 센 번호)
-	 * @param missedDays 지난날 가운데 인증하지 않은 날(시작일부터 센 번호)
+	 * @param missedDays 지난날 가운데 인정된 인증이 없는 날(시작일부터 센 번호)
+	 * @param rejectedDays missedDays 가운데 인증을 올렸다가 방장에게 반려된 날. 방장에게는 넣지 않는다(자기 인증은 반려 불가)
 	 * @param certifiedToday 오늘 이미 인증했는가
 	 */
 	record Person(String loginId, String displayName, MemberRole role, int joinDay, LocalTime joinTime,
-			Set<Integer> missedDays, boolean certifiedToday) {
+			Set<Integer> missedDays, Set<Integer> rejectedDays, boolean certifiedToday) {
+
+		Person {
+			if (!missedDays.containsAll(rejectedDays)) {
+				throw new IllegalArgumentException("반려된 날은 빠진 날이어야 한다: " + loginId);
+			}
+			if (role == MemberRole.OWNER && !rejectedDays.isEmpty()) {
+				throw new IllegalArgumentException("방장의 인증은 반려할 수 없다: " + loginId);
+			}
+		}
+
 	}
 
 }

@@ -11,13 +11,16 @@ import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.jaksim.board.dto.Rejection;
 import com.jaksim.board.dto.Today;
 import com.jaksim.board.dto.TodayEntry;
 import com.jaksim.certification.Certification;
 import com.jaksim.certification.CertificationRepository;
 import com.jaksim.certification.CertificationStatus;
+import com.jaksim.certification.RejectionRule;
 import com.jaksim.certification.dto.CertificationResponse;
 import com.jaksim.common.GroupAccess;
+import com.jaksim.config.ClockConfig;
 import com.jaksim.fine.FineRepository;
 import com.jaksim.fine.FineTotals;
 import com.jaksim.group.BetGroup;
@@ -66,21 +69,28 @@ public class TodayService {
 
 		List<TodayEntry> members = membershipRepository.findMembersWithUser(groupId)
 			.stream()
-			.map(m -> entry(group, m, today, approvedByMember.get(m.getId()), rejectedMembers.contains(m.getId())))
+			.map(m -> entry(me, group, m, today, approvedByMember.get(m.getId()), rejectedMembers.contains(m.getId())))
 			.toList();
 		TodayEntry my = members.stream().filter(e -> e.membershipId().equals(me.getId())).findFirst().orElseThrow();
 		boolean canUpload = phase == GroupPhase.ACTIVE && !approvedByMember.containsKey(me.getId());
 
-		// 반려 안내(myRejections)는 반려 기능(US6)에서 채운다.
 		int myTotalFine = FineTotals.of(fineRepository.findByMembershipId(me.getId()), group.getFineCap()).totalFine();
-		return new Today(today, group.getGoal(), phase, canUpload, myTotalFine, my, members, List.of());
+		// 반려 안내(FR-030): 내 인증 가운데 반려된 것만, 반려된 시각이 최신인 순.
+		List<Rejection> myRejections = certificationRepository
+			.findByMembershipIdAndStatusOrderByRejectedAtDescIdDesc(me.getId(), CertificationStatus.REJECTED)
+			.stream()
+			.map(c -> new Rejection(c.getId(), c.getCertDate(),
+					c.getRejectedAt().atZone(ClockConfig.ZONE).toOffsetDateTime()))
+			.toList();
+		return new Today(today, group.getGoal(), phase, canUpload, myTotalFine, my, members, myRejections);
 	}
 
-	private static TodayEntry entry(BetGroup group, Membership member, LocalDate today, Certification approved,
-			boolean rejected) {
+	private static TodayEntry entry(Membership viewer, BetGroup group, Membership member, LocalDate today,
+			Certification approved, boolean rejected) {
 		return new TodayEntry(member.getId(), member.getUser().getDisplayName(),
 				status(group, member, today, approved != null, rejected),
-				approved == null ? null : CertificationResponse.of(approved, false));
+				approved == null ? null
+						: CertificationResponse.of(approved, RejectionRule.canReject(viewer, group, approved, today)));
 	}
 
 	private static DayStatus status(BetGroup group, Membership member, LocalDate today, boolean approved,
