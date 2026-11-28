@@ -7,13 +7,15 @@
 // 실시간 갱신(US5): useGroupEvents가 알림을 받으면 기존 화면을 둔 채 조용히 다시 불러온다(열린 사진 창, 스크롤, 포커스 유지).
 // 반려(US6): 사진 크게 보기 창에서 그 칸의 canReject가 참일 때만 "반려" 버튼이 있고, 성공하면 창을 닫고 결과를 알린다.
 // 면제(US8)는 아직 없다.
+// 실시간 연결 상태(LiveStatus): 그룹 정보의 배지 줄 끝에 둔다. 그룹을 볼 수 없을 때(403·404·오류 안내)는 두지 않는다.
+// 사진 창은 칸의 uploadedAt이 있으면 날짜 옆에 올린 시각을 보여 준다.
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { boardQueryKey, fetchBoard } from '../api/board'
 import { ApiError } from '../api/client'
 import type { Board } from '../api/types'
-import { useGroupEvents } from '../api/useGroupEvents'
+import { useGroupEvents, type LiveConnection } from '../api/useGroupEvents'
 import { Alert } from '../components/Alert'
 import { PhaseBadge, RoleBadge } from '../components/Badge'
 import { Button } from '../components/Button'
@@ -22,6 +24,7 @@ import { CARD } from '../components/cardStyle'
 import { EmptyState } from '../components/EmptyState'
 import { FineSummary } from '../components/FineSummary'
 import { Ledger } from '../components/Ledger'
+import { LiveStatus } from '../components/LiveStatus'
 import { PhotoModal } from '../components/PhotoModal'
 import { Ranking } from '../components/Ranking'
 import { Spinner } from '../components/Spinner'
@@ -57,7 +60,7 @@ export default function BoardPage() {
   const noAccess = isNoAccessError(board.error)
 
   // 그룹을 볼 수 있을 때만 실시간 알림을 받는다.
-  useGroupEvents(groupId, board.data !== undefined && !noAccess)
+  const connection = useGroupEvents(groupId, board.data !== undefined && !noAccess)
 
   if (groupId === null) {
     return <NoAccess title="그룹을 찾을 수 없어요" description="주소가 바뀌었거나 없는 그룹이에요." />
@@ -104,12 +107,12 @@ export default function BoardPage() {
     )
   }
 
-  return <BoardView board={board.data} />
+  return <BoardView board={board.data} connection={connection} />
 }
 
 type Layout = 'side' | 'halves' | 'stack'
 
-function BoardView({ board }: { board: Board }) {
+function BoardView({ board, connection }: { board: Board; connection: LiveConnection }) {
   const { group, dates, rows, today } = board
 
   // ---------- 배치: 본문 폭을 재서 정한다 ----------
@@ -171,7 +174,7 @@ function BoardView({ board }: { board: Board }) {
     : undefined
   const livePhoto: PhotoTarget | null =
     photo && photoDay && (photoDay.status === 'CERTIFIED' || photoDay.status === 'REJECTED')
-      ? { ...photo, status: photoDay.status }
+      ? { ...photo, status: photoDay.status, uploadedAt: photoDay.uploadedAt ?? photo.uploadedAt }
       : photo
   const photoCanReject = photoDay?.canReject === true
 
@@ -192,6 +195,7 @@ function BoardView({ board }: { board: Board }) {
         <div className="flex flex-wrap items-center gap-2">
           <PhaseBadge phase={group.phase} />
           <RoleBadge role={group.myRole} />
+          <LiveStatus connection={connection} className="text-sm md:text-base" />
         </div>
         <h1 className="text-title font-bold break-words text-ink md:text-display">{group.goal}</h1>
         <p className="text-base text-ink-sub">

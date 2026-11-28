@@ -9,18 +9,20 @@
 // 벌금 상한(US7): Today에는 하루 벌금과 상한이 없어 그룹 정보(GET /api/groups/{id})를 따로 불러와 오늘 영역의
 // 내 누적 벌금 아래에 보여 준다. 그 요청이 실패해도 화면은 그대로 두고 설명 줄만 뺀다.
 // 사정 면제(US8): ExemptionSection. 방장인지와 그룹 종료일은 위의 그룹 정보에서 가져온다.
+// 실시간 연결 상태(LiveStatus): 본문 맨 아래 "현황판 보기" 밑에 가운데로 둔다. 그룹을 볼 수 없을 때는 두지 않는다.
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { ApiError } from '../api/client'
 import { fetchGroup, groupDetailQueryKey } from '../api/groups'
 import { fetchToday, todayQueryKey } from '../api/today'
-import { useGroupEvents } from '../api/useGroupEvents'
+import { useGroupEvents, type LiveConnection } from '../api/useGroupEvents'
 import type { GroupPhase, Today } from '../api/types'
 import { Alert } from '../components/Alert'
 import { Button } from '../components/Button'
 import { CARD } from '../components/cardStyle'
 import { EmptyState } from '../components/EmptyState'
 import { ExemptionSection } from '../components/ExemptionSection'
+import { LiveStatus } from '../components/LiveStatus'
 import { PhotoUpload } from '../components/PhotoUpload'
 import { RejectionList } from '../components/RejectionList'
 import { Spinner } from '../components/Spinner'
@@ -58,7 +60,7 @@ export default function GroupPhonePage() {
   const noAccess = isNoAccessError(today.error)
 
   // 그룹을 볼 수 있을 때만 실시간 알림을 받는다.
-  useGroupEvents(groupId, today.data !== undefined && !noAccess)
+  const connection = useGroupEvents(groupId, today.data !== undefined && !noAccess)
 
   if (groupId === null) {
     return <NoAccess title="그룹을 찾을 수 없어요" description="주소가 바뀌었거나 없는 그룹이에요." />
@@ -105,10 +107,10 @@ export default function GroupPhonePage() {
     )
   }
 
-  return <TodayView groupId={groupId} today={today.data} />
+  return <TodayView groupId={groupId} today={today.data} connection={connection} />
 }
 
-function TodayView({ groupId, today }: { groupId: number; today: Today }) {
+function TodayView({ groupId, today, connection }: { groupId: number; today: Today; connection: LiveConnection }) {
   // 하루 벌금·상한(US7), 내 역할·종료일(US8)은 만든 뒤 바뀌지 않으므로 한 번 받아 두면 된다.
   const group = useQuery({
     queryKey: groupDetailQueryKey(groupId),
@@ -169,6 +171,9 @@ function TodayView({ groupId, today }: { groupId: number; today: Today }) {
         >
           현황판 보기
         </Link>
+        <p className="flex justify-center">
+          <LiveStatus connection={connection} />
+        </p>
       </div>
     </div>
   )

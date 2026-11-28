@@ -1,5 +1,5 @@
 // 사진 크게 보기 창(Figma PhotoViewer 8:272, 화면 12:3606 사진 크게 보기(방장)).
-// 이름 + 상태 배지, 날짜, 사진(4:3 자리, 사진은 비율을 지킨다), 닫기. 뒤에는 bg/scrim 막을 깐다.
+// 이름 + 상태 배지, 날짜(올린 시각이 있으면 '12월 1일 (화) · 오후 12:40'), 사진(4:3 자리, 사진은 비율을 지킨다), 닫기. 뒤에는 bg/scrim 막을 깐다.
 // Viewer=Owner: canReject가 참일 때만 사진 아래에 "반려" 버튼(연회색 보조, 큰 것, 폭 가득).
 // 누르면 이 창 위에 반려 확인 창(RejectDialog)이 뜨고, 반려에 성공하면 onRejected를 부른다(쓰는 쪽이 이 창을 닫는다).
 //
@@ -13,7 +13,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { certificationPhotoUrl } from '../api/board'
 import type { DateString } from '../api/types'
-import { formatKoreanDate } from '../lib/format'
+import { formatKoreanDate, formatTime } from '../lib/format'
 import { trapTab, useModalLayer } from '../lib/modalLayer'
 import { DayStatusBadge } from './Badge'
 import { Button } from './Button'
@@ -59,6 +59,8 @@ export function PhotoModal({ target, groupId, today, canReject, onClose, onRejec
   }
 
   const date = formatKoreanDate(target.date)
+  // 서버가 아직 uploadedAt을 주지 않거나 읽을 수 없으면 ''이고, 날짜만 보여 준다.
+  const time = target.uploadedAt ? formatTime(target.uploadedAt) : ''
   const statusLabel = target.status === 'CERTIFIED' ? '인증' : '반려된'
 
   return createPortal(
@@ -87,7 +89,7 @@ export function PhotoModal({ target, groupId, today, canReject, onClose, onRejec
               <DayStatusBadge status={target.status} />
             </div>
             <p id="photo-modal-date" className="text-sm text-ink-sub">
-              {date}
+              {time ? `${date} · ${time}` : date}
             </p>
           </div>
           <Button ref={closeRef} variant="text" size="small" onClick={onClose} aria-label="사진 창 닫기">
@@ -96,7 +98,7 @@ export function PhotoModal({ target, groupId, today, canReject, onClose, onRejec
         </div>
         <CertificationPhoto
           src={certificationPhotoUrl(target.certificationId)}
-          alt={`${target.displayName}님의 ${date} ${statusLabel} 사진`}
+          alt={`${target.displayName}님의 ${date} ${statusLabel} 사진${time ? `, ${time}에 올림` : ''}`}
           fit="contain"
           className="aspect-4/3 rounded-xl"
         />

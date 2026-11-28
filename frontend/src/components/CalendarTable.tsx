@@ -6,7 +6,7 @@
 // - 카드보다 표가 넓으면 표 영역만 가로로 스크롤하고 행 머리(이름)는 왼쪽에 고정한다.
 // - REJECTED 칸은 방장에게만 certificationId가 오므로 방장에게만 눌러서 반려한 사진을 다시 볼 수 있다.
 // - 칸마다 data-cell-key(membershipId와 날짜)를 단다. 사진 창을 닫을 때 연 버튼이 사라졌으면 같은 칸을 찾는 데 쓴다.
-import type { BoardDay, BoardRow, DateString, DayStatus } from '../api/types'
+import type { BoardDay, BoardRow, DateString, DateTimeString, DayStatus } from '../api/types'
 import { CALENDAR_REGION_ID, cellKey, ROW_HEADER_WIDTH } from '../lib/boardLayout'
 import { formatKoreanDate, formatWeekday } from '../lib/format'
 import { RoleBadge } from './Badge'
@@ -19,6 +19,8 @@ export interface PhotoTarget {
   displayName: string
   date: DateString
   status: Extract<DayStatus, 'CERTIFIED' | 'REJECTED'>
+  /** 올린 시각(BoardDay.uploadedAt). 없으면 사진 창은 날짜만 보여 준다. */
+  uploadedAt?: DateTimeString | null
 }
 
 interface CalendarTableProps {
@@ -267,7 +269,14 @@ function Cell({
         aria-haspopup="dialog"
         onClick={(event) =>
           onOpenPhoto(
-            { certificationId, membershipId: row.membershipId, displayName: row.displayName, date, status },
+            {
+              certificationId,
+              membershipId: row.membershipId,
+              displayName: row.displayName,
+              date,
+              status,
+              uploadedAt: day.uploadedAt ?? null,
+            },
             event.currentTarget,
           )
         }

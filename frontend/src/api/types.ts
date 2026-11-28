@@ -160,6 +160,8 @@ export interface BoardDay {
   status: DayStatus
   /** CERTIFIED 칸에만 담긴다. 방장에게는 REJECTED 칸에도 담긴다. */
   certificationId?: number | null
+  /** certificationId가 가리키는 인증을 올린 시각. certificationId가 없으면 null. 아직 안 내려 주는 서버도 있어 빠질 수 있다. */
+  uploadedAt?: DateTimeString | null
   /**
    * 지금 보는 사람이 이 칸의 인증을 반려할 수 있으면 true(Certification.canReject와 같은 규칙).
    * 화면은 true일 때만 반려 버튼을 보여 준다. 값이 빠져 와도 false로 본다.
