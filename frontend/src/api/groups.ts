@@ -12,6 +12,15 @@ export function groupQueryKey(groupId: number) {
   return ['group', groupId] as const
 }
 
+export function groupDetailQueryKey(groupId: number) {
+  return [...groupQueryKey(groupId), 'detail'] as const
+}
+
+/** 그룹 하나의 정보(하루 벌금, 상한 등). 구성원이 아니면 403 FORBIDDEN, 없는 그룹이면 404 NOT_FOUND. */
+export function fetchGroup(groupId: number, signal?: AbortSignal): Promise<GroupDetail> {
+  return get<GroupDetail>(`/api/groups/${groupId}`, { signal })
+}
+
 /** 내가 속한 그룹. 최근에 참여한 순. */
 export function fetchGroups(signal?: AbortSignal): Promise<GroupSummary[]> {
   return get<GroupSummary[]>('/api/groups', { signal })

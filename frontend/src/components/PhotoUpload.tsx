@@ -6,6 +6,9 @@
 // - Rejected(오늘 인증이 반려됐고 다시 올릴 수 있음: rejectedToday가 있고 canUpload): "반려" 배지 + 반려 안내(Alert Warning)
 //   + "다시 올리기" 버튼. 다시 올리는 흐름(줄이기, 올리는 중, 오류)은 Empty와 같다.
 // 그룹 기간이 아닐 때는 이 카드 대신 화면이 Alert(Info)를 보여 준다(GroupPhonePage).
+// 면제(US8): 오늘이 면제 승인된 날(my.status EXEMPT)이면 "면제" 배지와 함께 올리지 않아도 벌금이 없다는 안내(Alert Info)를 둔다.
+// 면제된 날에도 사진은 올릴 수 있다(spec Edge Case: 인증을 면제보다 우선해 보여 준다). 면제된 날의 인증이 반려되면
+// 배지는 "면제"로 두고 반려 안내에 벌금이 붙지 않는다는 것을 더한다(FR-029). 이 상태들은 Figma에 없어 이 화면에서 정했다.
 //
 // 고른 사진은 resizeImage로 긴 변 1600px 이하 JPEG로 줄인 뒤 'photo' 필드로 올린다.
 // 서버 오류(형식 400, 크기 413, 기간 아님·이미 인증함 409)는 서버 message를 그대로 Alert로 보여 준다.
@@ -36,6 +39,9 @@ interface PhotoUploadProps {
 }
 
 const REJECTED_NOTICE = '방장이 오늘 인증을 반려했어요. 자정 전까지 다시 올릴 수 있어요.'
+const EXEMPT_NOTICE = '오늘은 면제가 승인된 날이에요. 사진을 올리지 않아도 벌금이 붙지 않아요.'
+const EXEMPT_REJECTED_NOTICE =
+  '방장이 오늘 인증을 반려했어요. 오늘은 면제가 승인된 날이라 벌금은 붙지 않아요. 원하면 자정 전까지 다시 올릴 수 있어요.'
 
 /** 올린 결과를 오늘 화면 데이터에 바로 넣는다. 서버에서도 다시 불러온다. */
 function applyCertification(today: Today | undefined, certification: Certification): Today | undefined {
@@ -74,6 +80,9 @@ export function PhotoUpload({ groupId, date, my, canUpload, rejectedToday }: Pho
   const uploading = mutation.isPending
   // Rejected 모양: 오늘 인증이 반려됐고 아직 다시 올리지 않았으며 올릴 수 있을 때
   const rejected = !certification && canUpload && rejectedToday !== null
+  // 오늘이 면제 승인된 날이고 아직 인정된 인증이 없음
+  const exempt = !certification && my.status === 'EXEMPT'
+  const rejectedNotice = exempt ? EXEMPT_REJECTED_NOTICE : REJECTED_NOTICE
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget
@@ -89,13 +98,13 @@ export function PhotoUpload({ groupId, date, my, canUpload, rejectedToday }: Pho
     if (uploading) event.preventDefault()
   }
 
-  const badgeStatus = rejected ? 'REJECTED' : my.status === 'FUTURE' ? null : my.status
+  const badgeStatus = exempt ? 'EXEMPT' : rejected ? 'REJECTED' : my.status === 'FUTURE' ? null : my.status
   const status = uploading
     ? '사진을 올리는 중이에요.'
     : mutation.isSuccess && certification
       ? '사진을 올렸어요. 오늘 인증을 마쳤어요.'
       : rejected
-        ? REJECTED_NOTICE
+        ? rejectedNotice
         : ''
 
   // 409를 받아 다시 불러온 뒤 Done 등으로 바뀌어도 서버 문장은 남겨 둔다.
@@ -130,20 +139,23 @@ export function PhotoUpload({ groupId, date, my, canUpload, rejectedToday }: Pho
           <>
             {/* Figma PhotoUpload State=Rejected: 안내 문장만 보이고 받는 형식은 화면 낭독기에만 알린다. */}
             <div id={noticeId} className="w-full">
-              <Alert tone="warning">{REJECTED_NOTICE}</Alert>
+              <Alert tone="warning">{rejectedNotice}</Alert>
             </div>
             <p id={hintId} className="sr-only">
               JPEG · PNG · WebP, 10MB 이하
             </p>
           </>
         ) : (
-          <div className="flex w-full flex-col items-center gap-2 rounded-2xl border border-dashed border-line-strong bg-subtle px-4 py-8 text-center">
-            <Icon name="camera" size={32} className="text-accent" />
-            <p className="text-base font-medium text-ink">오늘 인증 사진을 올려 주세요</p>
-            <p id={hintId} className="text-xs text-ink-mute">
-              JPEG · PNG · WebP, 10MB 이하
-            </p>
-          </div>
+          <>
+            {exempt && <Alert tone="info">{EXEMPT_NOTICE}</Alert>}
+            <div className="flex w-full flex-col items-center gap-2 rounded-2xl border border-dashed border-line-strong bg-subtle px-4 py-8 text-center">
+              <Icon name="camera" size={32} className="text-accent" />
+              <p className="text-base font-medium text-ink">오늘 인증 사진을 올려 주세요</p>
+              <p id={hintId} className="text-xs text-ink-mute">
+                JPEG · PNG · WebP, 10MB 이하
+              </p>
+            </div>
+          </>
         )}
         {errorAlert}
         <div className="flex w-full">

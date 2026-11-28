@@ -10,6 +10,7 @@ import camera32 from '../assets/icons/camera-32.svg'
 import check12 from '../assets/icons/check-12.svg'
 import check16 from '../assets/icons/check-16.svg'
 import chevronRight20 from '../assets/icons/chevron-right-20.svg'
+import clock12 from '../assets/icons/clock-12.svg'
 import clock16 from '../assets/icons/clock-16.svg'
 import copy16 from '../assets/icons/copy-16.svg'
 import crown12 from '../assets/icons/crown-12.svg'
@@ -28,7 +29,7 @@ const SOURCES = {
   camera: { 20: camera20, 32: camera32 },
   check: { 12: check12, 16: check16 },
   chevronRight: { 20: chevronRight20 },
-  clock: { 16: clock16 },
+  clock: { 12: clock12, 16: clock16 },
   copy: { 16: copy16 },
   crown: { 12: crown12 },
   image: { 32: image32 },

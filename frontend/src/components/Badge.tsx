@@ -1,7 +1,7 @@
 // Figma Badge(5:260). 색만으로 구분하지 않도록 글자(와 기호)를 항상 함께 쓴다.
 // 있는 종류: 그룹 단계(phase) 4가지, 내 역할 2가지, 칸 상태 5가지(인증·미인증·반려·면제·대상 아님).
-// 벌금: 상한 도달, 취소(면제). 면제 신청(대기·승인·거절)은 그 화면을 만들 때 더한다.
-import type { DayStatus, GroupPhase, Role } from '../api/types'
+// 벌금: 상한 도달, 취소(면제). 면제 신청: 대기(시계 기호)·승인·거절.
+import type { DayStatus, ExemptionStatus, GroupPhase, Role } from '../api/types'
 import { Icon } from './Icon'
 
 const PHASE: Record<GroupPhase, { label: string; className: string }> = {
@@ -62,4 +62,21 @@ export function CapReachedBadge() {
 /** 벌금: 취소(면제)(LedgerEntry.cancelled) */
 export function CancelledBadge() {
   return <span className={`${BASE} bg-exempt-soft text-exempt`}>취소(면제)</span>
+}
+
+const EXEMPTION_STATUS: Record<ExemptionStatus, { label: string; className: string; icon?: 'clock' }> = {
+  PENDING: { label: '대기', className: 'bg-accent-soft text-accent', icon: 'clock' },
+  APPROVED: { label: '승인', className: 'bg-success-soft text-success' },
+  REJECTED: { label: '거절', className: 'bg-danger-soft text-danger' },
+}
+
+/** 면제 신청 상태(Exemption.status): 대기(시계) / 승인 / 거절. 면제는 "반려"가 아니라 "거절"이라고 쓴다. */
+export function ExemptionStatusBadge({ status }: { status: ExemptionStatus }) {
+  const { label, className, icon } = EXEMPTION_STATUS[status]
+  return (
+    <span className={`${BASE} ${className}`}>
+      {icon && <Icon name={icon} size={12} />}
+      {label}
+    </span>
+  )
 }
