@@ -9,7 +9,7 @@ interface EmptyStateProps {
   /** 보통 Button(primary, small) 하나 */
   action?: ReactNode
   /** 제목 요소. 화면의 제목 단계에 맞춰 고른다. */
-  titleAs?: 'h2' | 'h3' | 'p'
+  titleAs?: 'h1' | 'h2' | 'h3' | 'p'
 }
 
 export function EmptyState({ title, description, action, titleAs: Title = 'h2' }: EmptyStateProps) {

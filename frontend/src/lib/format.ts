@@ -1,5 +1,5 @@
 // 화면에 보이는 날짜·금액 형식
-import type { DateString } from '../api/types'
+import type { DateString, DateTimeString } from '../api/types'
 
 /** '2026-12-01' -> '12.01' */
 export function formatMonthDay(date: DateString): string {
@@ -15,6 +15,28 @@ export function formatPeriod(start: DateString, end: DateString): string {
 /** 1234567 또는 '1234567' -> '1,234,567' (단위 '원'은 붙이지 않는다) */
 export function formatWon(amount: number | string): string {
   return String(amount).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+}
+
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
+
+/** '2026-12-01' -> '12월 1일 (화)'. 날짜 글자만으로 계산하므로 브라우저 시간대와 관계없다. */
+export function formatKoreanDate(date: DateString): string {
+  const [year, month, day] = date.split('-').map(Number)
+  const weekday = WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]
+  return `${month}월 ${day}일 (${weekday})`
+}
+
+const TIME_FORMAT = new Intl.DateTimeFormat('ko-KR', {
+  hour: 'numeric',
+  minute: '2-digit',
+  timeZone: 'Asia/Seoul',
+})
+
+/** '2026-12-01T14:31:00+09:00' -> '오후 2:31'. 서비스가 한국 시각 기준이므로 한국 시각으로 보여 준다. */
+export function formatTime(dateTime: DateTimeString): string {
+  const parsed = new Date(dateTime)
+  if (Number.isNaN(parsed.getTime())) return ''
+  return TIME_FORMAT.format(parsed)
 }
 
 /** 브라우저 시각 기준 오늘 'YYYY-MM-DD' */

@@ -1,7 +1,7 @@
 // Figma Badge(5:260). 색만으로 구분하지 않도록 글자(와 기호)를 항상 함께 쓴다.
-// 지금은 그룹 목록에 쓰는 종류만 있다: 그룹 단계(phase) 4가지, 내 역할 2가지.
-// 칸 상태(인증·미인증 등), 면제 신청(대기·승인·거절), 상한 도달, 취소(면제), 대상 아님은 그 화면을 만들 때 더한다.
-import type { GroupPhase, Role } from '../api/types'
+// 있는 종류: 그룹 단계(phase) 4가지, 내 역할 2가지, 칸 상태 5가지(인증·미인증·반려·면제·대상 아님).
+// 면제 신청(대기·승인·거절), 상한 도달, 취소(면제)는 그 화면을 만들 때 더한다.
+import type { DayStatus, GroupPhase, Role } from '../api/types'
 import { Icon } from './Icon'
 
 const PHASE: Record<GroupPhase, { label: string; className: string }> = {
@@ -30,4 +30,26 @@ export function RoleBadge({ role }: { role: Role }) {
     )
   }
   return <span className={`${BASE} bg-neutral text-ink-sub`}>구성원</span>
+}
+
+/** Figma에 배지가 있는 칸 상태. FUTURE(아직 오지 않은 날)는 배지 종류가 없다. */
+export type BadgeDayStatus = Exclude<DayStatus, 'FUTURE'>
+
+const DAY_STATUS: Record<BadgeDayStatus, { label: string; className: string; icon?: 'check' | 'x' | 'alert' }> = {
+  CERTIFIED: { label: '인증', className: 'bg-success-soft text-success', icon: 'check' },
+  MISSED: { label: '미인증', className: 'bg-danger-soft text-danger', icon: 'x' },
+  REJECTED: { label: '반려', className: 'bg-warning-soft text-warning', icon: 'alert' },
+  EXEMPT: { label: '면제', className: 'bg-exempt-soft text-exempt' },
+  NOT_APPLICABLE: { label: '대상 아님', className: 'border border-line-default bg-subtle text-ink-mute' },
+}
+
+/** 칸 상태: 인증(✓) / 미인증(✕) / 반려(!) / 면제 / 대상 아님 */
+export function DayStatusBadge({ status }: { status: BadgeDayStatus }) {
+  const { label, className, icon } = DAY_STATUS[status]
+  return (
+    <span className={`${BASE} ${className}`}>
+      {icon && <Icon name={icon} size={12} />}
+      {label}
+    </span>
+  )
 }

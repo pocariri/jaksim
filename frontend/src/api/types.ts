@@ -108,12 +108,17 @@ export interface JoinGroupRequest {
 
 // ---------- 폰 화면 ----------
 
+/** 인증 상태: 인정됨 / 반려됨 */
+export const CERTIFICATION_STATUSES = ['APPROVED', 'REJECTED'] as const
+export type CertificationStatus = (typeof CERTIFICATION_STATUSES)[number]
+
 export interface Certification {
   id: number
   membershipId: number
   date: DateString
-  status: 'APPROVED' | 'REJECTED'
+  status: CertificationStatus
   uploadedAt: DateTimeString
+  /** 사진을 내려 주는 주소. 화면은 이 값을 그대로 img의 src로 쓴다. */
   photoUrl: string
   canReject: boolean
 }
@@ -138,8 +143,12 @@ export interface Today {
   goal: string
   phase: GroupPhase
   canUpload: boolean
+  /** 내 누적 벌금(원). 현황판의 내 벌금과 같은 값이고, 정산이 생기기 전에는 0이다. */
+  myTotalFine: number
   my: TodayEntry
+  /** 화면은 my와 같은 membershipId가 들어 있어도 빼고 친구 목록으로 쓴다. */
   members: TodayEntry[]
+  /** US6 전까지 서버는 빈 목록을 내려 준다. */
   myRejections: Rejection[]
 }
 

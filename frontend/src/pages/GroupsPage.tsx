@@ -12,6 +12,7 @@ import { createGroup, fetchGroups, groupsQueryKey, joinGroup, toSummary } from '
 import type { GroupDetail, GroupSummary } from '../api/types'
 import { Alert } from '../components/Alert'
 import { Button } from '../components/Button'
+import { CARD } from '../components/cardStyle'
 import { EmptyState } from '../components/EmptyState'
 import { GroupListItem } from '../components/GroupListItem'
 import { Icon } from '../components/Icon'
@@ -19,9 +20,6 @@ import { Input } from '../components/Input'
 import { InviteCode } from '../components/InviteCode'
 import { Spinner } from '../components/Spinner'
 import { formatPeriod, formatWon, todayString } from '../lib/format'
-
-/** 흰 표면, 둥글기 24px, 안쪽 20px, 카드 그림자 (design.md "카드") */
-const CARD = 'flex w-full flex-col gap-4 rounded-3xl bg-surface p-5 shadow-card'
 
 type Panel = { kind: 'none' } | { kind: 'create' } | { kind: 'created'; group: GroupDetail }
 
