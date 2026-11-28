@@ -1,1 +1,78 @@
 @import "tailwindcss";
+
+/*
+ * 디자인 기준(specs/001-habit-bet/design.md). 값이 Figma와 다르면 Figma가 기준이다.
+ * Tailwind 기본 색은 지우고 아래 색만 쓴다(새 색을 임의로 만들지 않기 위해).
+ */
+@theme {
+  --color-*: initial;
+
+  /* 배경 */
+  --color-page: #f2f4f6;
+  --color-surface: #ffffff;
+  --color-subtle: #f9fafb;
+  --color-neutral: #e5e8eb;
+  --color-neutral-pressed: #d1d6db;
+  --color-scrim: rgb(25 31 40 / 0.5);
+
+  /* 글자 */
+  --color-ink: #191f28;
+  --color-ink-sub: #4e5968;
+  --color-ink-mute: #636e7b;
+  --color-ink-disabled: #b0b8c1;
+  --color-ink-inverse: #ffffff;
+
+  /* 강조 */
+  --color-accent: #1b64da;
+  --color-accent-pressed: #1957c2;
+  --color-accent-soft: #e8f3ff;
+  --color-accent-bright: #3182f6; /* 장식용. 글자의 배경으로 쓰지 않는다 */
+
+  /* 테두리 */
+  --color-line: #e5e8eb;
+  --color-line-default: #d1d6db;
+  --color-line-strong: #808a96;
+
+  /* 상태 */
+  --color-success: #0e7c3f;
+  --color-success-soft: #e3f6ea;
+  --color-danger: #d22030;
+  --color-danger-pressed: #b01825;
+  --color-danger-soft: #fdecee;
+  --color-warning: #b84a00;
+  --color-warning-soft: #fff1e3;
+  --color-exempt: #4e5968;
+  --color-exempt-soft: #e5e8eb;
+
+  /* 글꼴: index.html에서 Google Fonts로 불러온다(400, 500, 700) */
+  --font-sans: "Noto Sans KR", ui-sans-serif, system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+
+  /* 글자 크기. text-lg(18/28), text-base(16/24), text-sm(14/20), text-xs(12/16)는 Tailwind 기본값과 같다 */
+  --text-display: 40px;
+  --text-display--line-height: 48px;
+  --text-display--letter-spacing: -0.5px;
+  --text-number: 28px;
+  --text-number--line-height: 36px;
+  --text-number--letter-spacing: -0.3px;
+  --text-code: 28px;
+  --text-code--line-height: 36px;
+  --text-code--letter-spacing: 4px;
+  --text-title: 22px;
+  --text-title--line-height: 30px;
+  --text-title--letter-spacing: -0.2px;
+
+  /* 그림자 */
+  --shadow-card: 0 2px 8px rgb(25 31 40 / 0.06);
+  --shadow-dialog: 0 8px 24px rgb(25 31 40 / 0.16);
+}
+
+@layer base {
+  body {
+    @apply bg-page font-sans text-ink antialiased;
+  }
+
+  /* 키보드 포커스 표시: 2px 강조 파랑 */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+}
