@@ -146,11 +146,11 @@ description: "작심내기 구현 작업 목록"
 
 **Independent Test**: 현황판을 띄워 두고 다른 창에서 사진을 올리면 현황판이 조작 없이 바뀐다 (quickstart.md 11~12-2)
 
-- [ ] T042 [US5] (백엔드) SSE 연결 `…/jaksim/realtime/GroupEventHub.java`, `…/jaksim/realtime/EventsController.java`: contracts/api.md "실시간 알림". 그룹별 연결 목록, 연결 직후 `retry: 2000`, 30초마다 `: ping`, 구성원만 연결
-- [ ] T043 [US5] (백엔드) 커밋 뒤 알림 `…/jaksim/realtime/GroupChangedEvent.java`, `…/jaksim/realtime/GroupChangedListener.java`: 트랜잭션이 커밋된 뒤에만 `changed`를 보낸다. 그룹 참여(`GroupService`), 인증 올리기(`CertificationService`), 정산(`SettlementService`, 벌금 0건이어도 그룹마다)에 이벤트 발행을 넣는다
-- [ ] T044 [P] [US5] (팀장) `deploy/nginx.conf`에 `/api/groups/*/events` 설정 추가: 버퍼링 끔, 읽기 제한 시간 늘림
-- [ ] T045 [US5] (프론트엔드) 알림 구독 `frontend/src/api/useGroupEvents.ts`: `changed`를 받거나 연결이 다시 열리면 그 그룹의 조회를 다시 불러온다. 연결이 닫히면 2초 뒤 직접 다시 열고, `/api/auth/me`가 401이면 로그인 화면으로 보낸다. `frontend/src/pages/GroupPhonePage.tsx`와 `frontend/src/pages/BoardPage.tsx`에 연결한다
-- [ ] T046 [US5] (팀장) quickstart.md 11, 12, 12-1, 12-2번 검증
+- [X] T042 [US5] (백엔드) SSE 연결 `…/jaksim/realtime/GroupEventHub.java`, `…/jaksim/realtime/EventsController.java`: contracts/api.md "실시간 알림". 그룹별 연결 목록, 연결 직후 `retry: 2000`, 30초마다 `: ping`, 구성원만 연결
+- [X] T043 [US5] (백엔드) 커밋 뒤 알림 `…/jaksim/realtime/GroupChangedEvent.java`, `…/jaksim/realtime/GroupChangedListener.java`: 트랜잭션이 커밋된 뒤에만 `changed`를 보낸다. 그룹 참여(`GroupService`), 인증 올리기(`CertificationService`), 정산(`SettlementService`, 벌금 0건이어도 그룹마다)에 이벤트 발행을 넣는다
+- [X] T044 [P] [US5] (팀장) `deploy/nginx.conf`에 `/api/groups/*/events` 설정 추가: 버퍼링 끔, 읽기 제한 시간 늘림
+- [X] T045 [US5] (프론트엔드) 알림 구독 `frontend/src/api/useGroupEvents.ts`: `changed`를 받거나 연결이 다시 열리면 그 그룹의 조회를 다시 불러온다. 연결이 닫히면 2초 뒤 직접 다시 열고, `/api/auth/me`가 401이면 로그인 화면으로 보낸다. `frontend/src/pages/GroupPhonePage.tsx`와 `frontend/src/pages/BoardPage.tsx`에 연결한다
+- [X] T046 [US5] (팀장) quickstart.md 11, 12, 12-1, 12-2번 검증
 
 **Checkpoint**: 폰에서 올리면 현황판이 바로 바뀐다. 발표 시연의 핵심 장면이 된다
 
