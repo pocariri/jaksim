@@ -96,7 +96,7 @@ Board = {
   today:   "2026-11-26",
   dates:   ["2026-11-13", ...],              // 시작일 ~ 종료일
   rows:    [{ membershipId, displayName, role,
-              days: [{ date, status, certificationId?, canReject }] }],
+              days: [{ date, status, certificationId?, uploadedAt?, canReject }] }],
   ranking: [{ rank, membershipId, displayName, certifiedDays, totalFine }],
   fines:   [{ membershipId, displayName, totalFine, rawFine, capReached }],
   fund:    12000,                            // 사람별 totalFine의 합
@@ -109,6 +109,7 @@ Board = {
 - `rawFine`은 상한을 적용하기 전의 합, `totalFine`은 적용한 뒤의 값이다.
 - `days[].certificationId`는 `CERTIFIED` 칸에만 담는다. 방장에게는 `REJECTED` 칸에도 담아 반려한 사진을 다시 볼 수 있게 한다.
 - `days[].canReject`는 지금 보는 사람이 그 칸의 인증을 반려할 수 있으면 true다(`Certification.canReject`와 같은 규칙). 현황판의 사진 창은 이 값이 참일 때만 반려 버튼을 보여 준다.
+- `days[].uploadedAt`은 `certificationId`가 가리키는 인증을 올린 시각이다. `certificationId`가 없으면 `null`이다. 현황판의 사진 창이 올린 시각을 보여 주는 데 쓴다.
 - `certificationId`가 없는 칸은 `null`로 내려 준다. 화면은 `/api/certifications/{certificationId}/photo`로 사진을 보여 준다.
 - `rows`와 `fines`는 참여한 순이다. `ledger`는 날짜가 최신인 순이고, 같은 날짜는 나중에 만든 기록이 먼저다.
 - `rank`는 1부터 차례로 붙이고 같은 순위를 공유하지 않는다(인증한 날 수 → 누적 벌금이 적은 순 → 먼저 참여한 순).
