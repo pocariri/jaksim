@@ -31,6 +31,21 @@ class ApiDocsTest {
 	}
 
 	@Test
+	void 실시간_알림_API가_한국어_설명과_함께_문서에_나온다() throws Exception {
+		mockMvc.perform(get("/api/v3/api-docs"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.paths['/api/groups/{groupId}/events'].get.summary").value("그룹 알림 받기(SSE)"))
+			.andExpect(jsonPath("$.paths['/api/groups/{groupId}/events'].get.description",
+					containsString("retry: 2000")))
+			.andExpect(jsonPath("$.paths['/api/groups/{groupId}/events'].get.description",
+					containsString("커밋된 뒤 `event: changed`")))
+			.andExpect(jsonPath("$.paths['/api/groups/{groupId}/events'].get.description", containsString(": ping")))
+			.andExpect(jsonPath("$.paths['/api/groups/{groupId}/events'].get.responses['200'].content['text/event-stream']",
+					notNullValue()))
+			.andExpect(jsonPath("$.tags[?(@.name == '실시간 알림')].description", notNullValue()));
+	}
+
+	@Test
 	void 폰_화면_API가_한국어_설명과_함께_문서에_나온다() throws Exception {
 		mockMvc.perform(get("/api/v3/api-docs"))
 			.andExpect(status().isOk())

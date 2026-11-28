@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -17,6 +18,7 @@ import com.jaksim.group.BetGroup;
 import com.jaksim.group.BetGroupRepository;
 import com.jaksim.group.Membership;
 import com.jaksim.group.MembershipRepository;
+import com.jaksim.realtime.GroupChangedEvent;
 
 /**
  * 벌금 정산(FR-021~FR-023, data-model.md "정산 대상 날짜", "잠금 규칙").
@@ -26,6 +28,8 @@ import com.jaksim.group.MembershipRepository;
  * <li>그룹을 phase로 거르지 않는다. 종료일의 벌금은 종료 다음 날 정산에서 붙는다.</li>
  * <li>그룹 하나당 트랜잭션 하나. 한 그룹의 실패가 다른 그룹을 막지 않는다.</li>
  * <li>벌금 규칙은 FineReconciler 한 곳에 있다. 여러 번 실행해도 결과가 같다.</li>
+ * <li>살펴본 그룹마다 커밋 뒤 changed를 보낸다. 새 벌금이 0건이어도, 정산할 날짜가 없어도 보낸다(날짜가 바뀌었으므로
+ * 열려 있는 화면이 어제의 "인증 완료"나 "시작 전"에 머물지 않게, contracts/api.md).</li>
  * </ul>
  */
 @Service
@@ -38,14 +42,17 @@ public class SettlementService {
 	private final FineReconciler fineReconciler;
 	private final TransactionTemplate transactionTemplate;
 	private final Clock clock;
+	private final ApplicationEventPublisher eventPublisher;
 
 	public SettlementService(BetGroupRepository betGroupRepository, MembershipRepository membershipRepository,
-			FineReconciler fineReconciler, TransactionTemplate transactionTemplate, Clock clock) {
+			FineReconciler fineReconciler, TransactionTemplate transactionTemplate, Clock clock,
+			ApplicationEventPublisher eventPublisher) {
 		this.betGroupRepository = betGroupRepository;
 		this.membershipRepository = membershipRepository;
 		this.fineReconciler = fineReconciler;
 		this.transactionTemplate = transactionTemplate;
 		this.clock = clock;
+		this.eventPublisher = eventPublisher;
 	}
 
 	/** 자정 예약 실행과 서버 시작 때 실행: 모든 그룹을 어제까지 정산한다. */
@@ -90,12 +97,13 @@ public class SettlementService {
 		return new SettlementResult(through, groups, created, cancelled);
 	}
 
-	/** 잠금 규칙: ① 그룹 행 잠금 → ② 시계를 읽어 오늘을 정함 → ③ 맞추기 → (커밋은 부른 쪽). */
+	/** 잠금 규칙: ① 그룹 행 잠금 → ② 시계를 읽어 오늘을 정함 → ③ 맞추기 → (커밋은 부른 쪽) → ⑤ 커밋 뒤 changed. */
 	private GroupSettlement settleLocked(Long groupId, LocalDate through) {
 		BetGroup group = betGroupRepository.findByIdForUpdate(groupId).orElse(null);
 		if (group == null) {
 			return GroupSettlement.NOTHING;
 		}
+		eventPublisher.publishEvent(new GroupChangedEvent(groupId));
 		LocalDate yesterday = LocalDate.now(clock).minusDays(1);
 		LocalDate to = earliest(earliest(through, yesterday), group.getEndDate());
 		LocalDate from = group.getLastSettledDate() == null ? group.getStartDate()

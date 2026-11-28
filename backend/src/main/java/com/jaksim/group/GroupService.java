@@ -9,6 +9,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +22,7 @@ import com.jaksim.group.dto.CreateGroupRequest;
 import com.jaksim.group.dto.GroupDetail;
 import com.jaksim.group.dto.GroupSummary;
 import com.jaksim.group.dto.Member;
+import com.jaksim.realtime.GroupChangedEvent;
 
 @Service
 public class GroupService {
@@ -34,15 +36,18 @@ public class GroupService {
 	private final UserRepository userRepository;
 	private final GroupAccess groupAccess;
 	private final Clock clock;
+	private final ApplicationEventPublisher eventPublisher;
 	private final SecureRandom random = new SecureRandom();
 
 	public GroupService(BetGroupRepository betGroupRepository, MembershipRepository membershipRepository,
-			UserRepository userRepository, GroupAccess groupAccess, Clock clock) {
+			UserRepository userRepository, GroupAccess groupAccess, Clock clock,
+			ApplicationEventPublisher eventPublisher) {
 		this.betGroupRepository = betGroupRepository;
 		this.membershipRepository = membershipRepository;
 		this.userRepository = userRepository;
 		this.groupAccess = groupAccess;
 		this.clock = clock;
+		this.eventPublisher = eventPublisher;
 	}
 
 	/** 그룹 만들기(FR-005, FR-006, FR-007). 만든 사람이 방장이 된다. */
@@ -69,7 +74,8 @@ public class GroupService {
 
 	/**
 	 * 초대 코드로 참여(FR-008). data-model.md "잠금 규칙"대로 그룹 행을 먼저 잠그고, 그 뒤에 시계를 읽어 검사한다.
-	 * 이미 구성원이면 그대로 돌려준다. 받은 코드는 앞뒤 공백을 없애고 대문자로 바꾼 뒤 찾는다.
+	 * 이미 구성원이면 그대로 돌려준다(바뀐 것이 없으므로 알리지 않는다). 새로 참여하면 커밋 뒤 그 그룹에 changed를 보낸다.
+	 * 받은 코드는 앞뒤 공백을 없애고 대문자로 바꾼 뒤 찾는다.
 	 */
 	@Transactional
 	public GroupDetail join(Long userId, String inviteCode) {
@@ -94,6 +100,7 @@ public class GroupService {
 		}
 		Membership membership = membershipRepository
 			.save(new Membership(group, userRepository.getReferenceById(userId), MemberRole.MEMBER, now, today));
+		eventPublisher.publishEvent(new GroupChangedEvent(groupId));
 		return detail(group, membership, today);
 	}
 

@@ -43,3 +43,9 @@ jaksim:
   settlement:
     # 매일 한국 시간 00:00과 서버 시작 때 어제까지 정산한다. 테스트 설정은 false로 끈다.
     scheduling: true
+  events:
+    # 실시간 알림(SSE, GET /api/groups/{id}/events). 이 간격마다 ": ping"을 보낸다.
+    # Nginx의 읽기 제한 시간(proxy_read_timeout)은 이 값보다 길어야 연결이 끊기지 않는다.
+    ping-interval: 30s
+    # 이 시간이 지나면 서버가 연결을 닫는다. 브라우저는 retry: 2000에 따라 2초 뒤 다시 연결하고 화면은 다시 불러온다.
+    timeout: 30m

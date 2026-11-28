@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -22,6 +23,7 @@ import com.jaksim.group.BetGroup;
 import com.jaksim.group.BetGroupRepository;
 import com.jaksim.group.Membership;
 import com.jaksim.group.MembershipRepository;
+import com.jaksim.realtime.GroupChangedEvent;
 
 @Service
 public class CertificationService {
@@ -35,10 +37,12 @@ public class CertificationService {
 	private final PhotoStorage photoStorage;
 	private final TransactionTemplate transactionTemplate;
 	private final Clock clock;
+	private final ApplicationEventPublisher eventPublisher;
 
 	public CertificationService(GroupAccess groupAccess, BetGroupRepository betGroupRepository,
 			MembershipRepository membershipRepository, CertificationRepository certificationRepository,
-			PhotoStorage photoStorage, TransactionTemplate transactionTemplate, Clock clock) {
+			PhotoStorage photoStorage, TransactionTemplate transactionTemplate, Clock clock,
+			ApplicationEventPublisher eventPublisher) {
 		this.groupAccess = groupAccess;
 		this.betGroupRepository = betGroupRepository;
 		this.membershipRepository = membershipRepository;
@@ -46,11 +50,12 @@ public class CertificationService {
 		this.photoStorage = photoStorage;
 		this.transactionTemplate = transactionTemplate;
 		this.clock = clock;
+		this.eventPublisher = eventPublisher;
 	}
 
 	/**
 	 * 인증 올리기(FR-012, FR-013). data-model.md "잠금 규칙"의 순서를 지킨다:
-	 * 사진 파일 저장 → (트랜잭션) 그룹 행 잠금 → 시계를 읽어 오늘을 정함 → 기간·중복 검사 → 저장 → 커밋.
+	 * 사진 파일 저장 → (트랜잭션) 그룹 행 잠금 → 시계를 읽어 오늘을 정함 → 기간·중복 검사 → 저장 → 커밋 → changed 알림.
 	 * 트랜잭션이 실패하면(커밋 실패 포함) 저장한 파일을 지운다.
 	 * 이 메서드에는 @Transactional을 달지 않는다. 커밋까지 끝난 뒤에 실패 여부를 알아야 파일을 지울 수 있기 때문이다.
 	 */
@@ -90,6 +95,7 @@ public class CertificationService {
 		}
 		Certification certification = certificationRepository.save(new Certification(
 				membershipRepository.getReferenceById(membershipId), today, stored.fileName(), stored.contentType(), now));
+		eventPublisher.publishEvent(new GroupChangedEvent(groupId));
 		// 반려 버튼은 반려 기능(US6)을 만들 때 켠다. 그 전에는 누를 곳이 없으므로 false.
 		return CertificationResponse.of(certification, false);
 	}

@@ -17,6 +17,7 @@ import java.util.TreeSet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -42,6 +43,7 @@ import com.jaksim.group.GroupService;
 import com.jaksim.group.MemberRole;
 import com.jaksim.group.Membership;
 import com.jaksim.group.MembershipRepository;
+import com.jaksim.realtime.GroupChangedEvent;
 
 /**
  * 시연 데이터(contracts/api.md "시연 데이터의 내용", 헌법 II). 시연 계정과 그 계정들의 그룹을 지우고 처음 상태로 다시 만든다.
@@ -87,13 +89,15 @@ public class DemoSeedService {
 	private final PhotoStorage photoStorage;
 	private final PasswordEncoder passwordEncoder;
 	private final Clock clock;
+	private final ApplicationEventPublisher eventPublisher;
 	private final String demoPassword;
 
 	public DemoSeedService(UserRepository userRepository, BetGroupRepository betGroupRepository,
 			MembershipRepository membershipRepository, CertificationRepository certificationRepository,
 			FineRepository fineRepository, GroupService groupService, SettlementService settlementService,
 			PhotoStorage photoStorage,
-			PasswordEncoder passwordEncoder, Clock clock, @Value("${jaksim.demo-password:}") String demoPassword) {
+			PasswordEncoder passwordEncoder, Clock clock, ApplicationEventPublisher eventPublisher,
+			@Value("${jaksim.demo-password:}") String demoPassword) {
 		this.userRepository = userRepository;
 		this.betGroupRepository = betGroupRepository;
 		this.membershipRepository = membershipRepository;
@@ -104,6 +108,7 @@ public class DemoSeedService {
 		this.photoStorage = photoStorage;
 		this.passwordEncoder = passwordEncoder;
 		this.clock = clock;
+		this.eventPublisher = eventPublisher;
 		this.demoPassword = demoPassword;
 	}
 
@@ -194,6 +199,8 @@ public class DemoSeedService {
 	/**
 	 * 시연 계정과, 시연 계정이 방장인 그룹, 시연 계정이 속한 구성원 자격, 그 그룹들의 모든 구성원 자격·인증·벌금을 지운다.
 	 * 시연 계정이 아닌 사용자는 지우지 않는다(시연 그룹에 참여했던 자격만 지운다). 지운 인증의 사진 파일 이름을 돌려준다.
+	 * 건드린 그룹(지운 옛 시연 그룹, 시연 계정이 빠진 다른 그룹)에는 커밋 뒤 changed를 보낸다. 새 시연 그룹은 id가 바뀌므로
+	 * 옛 시연 그룹을 열어 둔 화면은 다시 불러올 때 404를 받는다(새 그룹으로 옮겨 가지는 않는다).
 	 */
 	private List<String> deleteExisting() {
 		List<User> users = userRepository.findByLoginIdIn(PEOPLE.stream().map(Person::loginId).toList());
@@ -215,6 +222,7 @@ public class DemoSeedService {
 		ownedGroups.forEach(g -> touchedGroupIds.add(g.getId()));
 		memberships.values().forEach(m -> touchedGroupIds.add(m.getGroup().getId()));
 		touchedGroupIds.forEach(betGroupRepository::findByIdForUpdate);
+		touchedGroupIds.forEach(id -> eventPublisher.publishEvent(new GroupChangedEvent(id)));
 
 		List<String> photos = new ArrayList<>();
 		if (!memberships.isEmpty()) {
