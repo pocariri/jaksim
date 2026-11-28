@@ -205,6 +205,27 @@ class GroupApiTest {
 		assertThat(membershipRepository.count()).isEqualTo(1);
 	}
 
+	@ParameterizedTest(name = "{0}")
+	@CsvSource(delimiter = '|', value = {
+			"소문자로 보냄          | ''   | ''   | true",
+			"앞뒤에 공백을 붙여 보냄 | ' '  | '  ' | false",
+			"소문자에 앞뒤 공백     | '  ' | ' '  | true",
+	})
+	void 초대_코드는_앞뒤_공백을_없애고_대문자로_바꿔서_찾는다(String caseName, String before, String after,
+			boolean lowerCase) throws Exception {
+		String group = twoWeekGroup(alice);
+		MockHttpSession bob = signup(mockMvc, "bob01", "밥");
+		String code = inviteCode(group);
+		String sent = before + (lowerCase ? code.toLowerCase() : code) + after;
+
+		join(bob, sent)
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.id").value(id(group)))
+			.andExpect(jsonPath("$.myRole").value("MEMBER"))
+			.andExpect(jsonPath("$.memberCount").value(2))
+			.andExpect(jsonPath("$.inviteCode").value(code));
+	}
+
 	@Test
 	void 초대_코드가_비어_있으면_400이다() throws Exception {
 		join(alice, "")

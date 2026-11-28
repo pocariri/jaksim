@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -68,11 +69,12 @@ public class GroupService {
 
 	/**
 	 * 초대 코드로 참여(FR-008). data-model.md "잠금 규칙"대로 그룹 행을 먼저 잠그고, 그 뒤에 시계를 읽어 검사한다.
-	 * 이미 구성원이면 그대로 돌려준다.
+	 * 이미 구성원이면 그대로 돌려준다. 받은 코드는 앞뒤 공백을 없애고 대문자로 바꾼 뒤 찾는다.
 	 */
 	@Transactional
 	public GroupDetail join(Long userId, String inviteCode) {
-		Long groupId = betGroupRepository.findByInviteCode(inviteCode)
+		String normalizedCode = inviteCode.strip().toUpperCase(Locale.ROOT);
+		Long groupId = betGroupRepository.findByInviteCode(normalizedCode)
 			.map(BetGroup::getId)
 			.orElseThrow(() -> new ApiException(ErrorCode.INVITE_CODE_NOT_FOUND));
 		BetGroup group = betGroupRepository.findByIdForUpdate(groupId)
