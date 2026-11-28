@@ -11,17 +11,10 @@
 // - 화면을 떠나거나 groupId가 바뀌거나 enabled가 꺼지면 연결, 예약된 다시 열기, 세션 확인 요청을 모두 정리한다.
 //   effect 한 번에 연결 하나만 만들고 정리에서 닫으므로 StrictMode의 이중 실행에서도 연결은 하나만 남는다.
 // - 뒤로·앞으로 가기 캐시(bfcache)에 들어가면 연결을 닫고, 돌아오면 다시 열어 다시 불러온다.
-// - 연결 상태(LiveConnection)를 돌려준다. 화면은 'connected'와 'reconnecting'일 때만 표시를 둔다.
-//   'connecting': 맨 처음 연결을 여는 중(또는 연결하지 않음). 짧은 순간에 "다시 연결하는 중"이 번쩍이지 않게 따로 둔다.
-//                 INITIAL_GRACE_MS 안에 열리지 않으면 'reconnecting'으로 본다.
-//   'connected': open을 받은 뒤.
-//   'reconnecting': open 뒤나 처음 연결 중에 error가 난 때부터 다시 open을 받을 때까지. 브라우저가 스스로 다시 잇는 중
-//                 (readyState CONNECTING)과 직접 다시 여는 대기·세션 확인 중을 모두 여기에 넣는다.
-//                 bfcache에서 돌아와 다시 여는 중도 여기에 든다.
 // - 탭이 뒤에 있다가 앞으로 올 때는 따로 하지 않는다. 연결이 살아 있으면 알림을 계속 받고, 끊겼으면 위의 다시 열기가
 //   처리한다. 그 밖에는 TanStack Query의 refetchOnWindowFocus(staleTime 30초가 지난 데이터)가 받쳐 준다.
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { checkSession } from './auth'
 import { ApiError } from './client'
 import { groupQueryKey } from './groups'
@@ -30,11 +23,6 @@ import { groupQueryKey } from './groups'
 const REOPEN_DELAY_MS = 2000
 /** `changed`가 몰려 올 때 묶는 시간. SC-003(3초 안 반영) 안에 넉넉히 든다. */
 const REFRESH_DELAY_MS = 300
-/** 맨 처음 연결이 이 시간 안에 열리지 않으면 'reconnecting'으로 본다. */
-const INITIAL_GRACE_MS = 3000
-
-/** 실시간 연결 상태. 위의 설명 참고. */
-export type LiveConnection = 'connecting' | 'connected' | 'reconnecting'
 
 export function groupEventsUrl(groupId: number): string {
   return `/api/groups/${groupId}/events`
@@ -45,9 +33,8 @@ export function groupEventsUrl(groupId: number): string {
  * @param groupId 연결할 그룹. null이면 연결하지 않는다.
  * @param enabled 그룹을 볼 수 있는 상태(데이터를 받았고 403·404가 아님)일 때만 true로 준다.
  */
-export function useGroupEvents(groupId: number | null, enabled: boolean): LiveConnection {
+export function useGroupEvents(groupId: number | null, enabled: boolean): void {
   const queryClient = useQueryClient()
-  const [connection, setConnection] = useState<LiveConnection>('connecting')
 
   useEffect(() => {
     if (groupId === null || !enabled) return
@@ -59,15 +46,6 @@ export function useGroupEvents(groupId: number | null, enabled: boolean): LiveCo
     let sessionCheck: AbortController | null = null
     // 아직 한 번도 오류가 없었으면 다음 open은 "맨 처음 연결"이다.
     let firstOpen = true
-    // 맨 처음 연결이 오래 열리지 않으면 'reconnecting'으로 바꾼다.
-    let graceTimer: ReturnType<typeof setTimeout> | undefined = setTimeout(() => {
-      graceTimer = undefined
-      if (!disposed) setConnection((current) => (current === 'connecting' ? 'reconnecting' : current))
-    }, INITIAL_GRACE_MS)
-    const clearGrace = () => {
-      clearTimeout(graceTimer)
-      graceTimer = undefined
-    }
 
     // 묶어서 한 번 다시 불러온다. 이미 불러오는 중이면 그 요청을 취소하고 새로 부른다(옛 응답이 이기지 않게).
     const scheduleRefresh = () => {
@@ -83,9 +61,6 @@ export function useGroupEvents(groupId: number | null, enabled: boolean): LiveCo
       source = eventSource
 
       eventSource.addEventListener('open', () => {
-        if (source !== eventSource) return
-        clearGrace()
-        setConnection('connected')
         if (firstOpen) {
           firstOpen = false
           return
@@ -96,13 +71,9 @@ export function useGroupEvents(groupId: number | null, enabled: boolean): LiveCo
       eventSource.addEventListener('changed', scheduleRefresh)
 
       eventSource.addEventListener('error', () => {
-        if (source !== eventSource) return
         firstOpen = false
-        clearGrace()
-        // CONNECTING(브라우저가 다시 잇는 중)이든 CLOSED(직접 다시 열 차례)이든 다시 연결하는 중이다.
-        setConnection('reconnecting')
         // CONNECTING이면 브라우저가 스스로 다시 잇는 중이다. 닫혔을 때만 직접 다시 연다.
-        if (eventSource.readyState !== EventSource.CLOSED) return
+        if (eventSource.readyState !== EventSource.CLOSED || source !== eventSource) return
         source = null
         scheduleReopen()
       })
@@ -149,7 +120,6 @@ export function useGroupEvents(groupId: number | null, enabled: boolean): LiveCo
     const handlePageShow = (event: PageTransitionEvent) => {
       if (!event.persisted || disposed || source !== null) return
       firstOpen = false
-      setConnection('reconnecting')
       open()
     }
     window.addEventListener('pagehide', handlePageHide)
@@ -160,14 +130,9 @@ export function useGroupEvents(groupId: number | null, enabled: boolean): LiveCo
     return () => {
       disposed = true
       stop()
-      clearGrace()
       clearTimeout(refreshTimer)
-      // 다음 연결(groupId가 바뀌거나 다시 켜짐)은 다시 "맨 처음 연결"부터 시작한다.
-      setConnection('connecting')
       window.removeEventListener('pagehide', handlePageHide)
       window.removeEventListener('pageshow', handlePageShow)
     }
   }, [groupId, enabled, queryClient])
-
-  return groupId === null || !enabled ? 'connecting' : connection
 }
