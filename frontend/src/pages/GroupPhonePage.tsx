@@ -2,11 +2,13 @@
 // 위에서부터: 오늘 영역(TodayHero, 화면 폭 가득), 오늘 인증(PhotoUpload) 또는 기간 아님 안내(Alert Info),
 // 친구들의 오늘 사진(TodayFeed, 기간 중에만), 현황판 보기 링크.
 // 폰: 본문 좌우 16px, 위아래 20px, 구역 간격 24px. PC(md 이상): 본문 최대 폭 480px 가운데.
-// 반려 안내·다시 올리기·방장의 반려(US6), 사정 면제(US8), 실시간 갱신(US5)은 아직 없다.
+// 실시간 갱신(US5): useGroupEvents가 알림을 받으면 기존 화면을 둔 채 조용히 다시 불러온다.
+// 반려 안내·다시 올리기·방장의 반려(US6), 사정 면제(US8)는 아직 없다.
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { ApiError } from '../api/client'
 import { fetchToday, todayQueryKey } from '../api/today'
+import { useGroupEvents } from '../api/useGroupEvents'
 import type { GroupPhase, Today } from '../api/types'
 import { Alert } from '../components/Alert'
 import { Button } from '../components/Button'
@@ -26,6 +28,11 @@ const PERIOD_NOTICE: Record<Exclude<GroupPhase, 'ACTIVE'>, string> = {
   CLOSED: '그룹 기간이 끝나서 이제 사진을 올릴 수 없어요.',
 }
 
+/** 그룹을 볼 수 없는 오류(구성원 아님 403, 없는 그룹 404)인지 */
+function isNoAccessError(error: Error | null): boolean {
+  return error instanceof ApiError && (error.status === 403 || error.status === 404)
+}
+
 /** 주소의 그룹 번호. 숫자가 아니면 null. */
 function parseGroupId(value: string | undefined): number | null {
   return value !== undefined && /^\d{1,15}$/.test(value) ? Number(value) : null
@@ -37,7 +44,13 @@ export default function GroupPhonePage() {
     queryKey: todayQueryKey(groupId ?? 0),
     queryFn: ({ signal }) => fetchToday(groupId ?? 0, signal),
     enabled: groupId !== null,
+    // 다른 화면에 있는 동안에는 실시간 알림을 받지 못했으므로, 들어올 때마다 (기존 데이터를 보여 주며) 다시 불러온다.
+    refetchOnMount: 'always',
   })
+  const noAccess = isNoAccessError(today.error)
+
+  // 그룹을 볼 수 있을 때만 실시간 알림을 받는다.
+  useGroupEvents(groupId, today.data !== undefined && !noAccess)
 
   if (groupId === null) {
     return <NoAccess title="그룹을 찾을 수 없어요" description="주소가 바뀌었거나 없는 그룹이에요." />
@@ -54,7 +67,9 @@ export default function GroupPhonePage() {
     )
   }
 
-  if (today.isError) {
+  // 다시 불러오기(실시간 알림, 창 다시 보기)가 실패해도 받아 둔 데이터가 있으면 그대로 보여 준다.
+  // 403·404이거나 데이터가 아직 없을 때만 오류 화면으로 바꾼다.
+  if (today.isError && (noAccess || today.data === undefined)) {
     const { error } = today
     if (error instanceof ApiError && (error.status === 403 || error.status === 404)) {
       return (

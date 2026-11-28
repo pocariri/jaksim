@@ -4,13 +4,15 @@
 // 배치(design.md): 본문 바깥 여백 32px, 구역 간격 24px.
 // - 표 카드 옆에 순위 카드가 들어갈 자리가 있으면 옆에 두고 정산 내역은 그 아래 폭 가득(5명 크기).
 // - 없으면 표 아래에 순위와 정산 내역을 반씩 놓는다(20명 크기). 반씩 놓을 폭도 없으면(폰 등) 차례로 쌓는다.
-// 실시간 갱신(US5), 반려(US6), 면제(US8)는 아직 없다.
+// 실시간 갱신(US5): useGroupEvents가 알림을 받으면 기존 화면을 둔 채 조용히 다시 불러온다(열린 사진 창, 스크롤, 포커스 유지).
+// 반려(US6), 면제(US8)는 아직 없다.
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { boardQueryKey, fetchBoard } from '../api/board'
 import { ApiError } from '../api/client'
 import type { Board } from '../api/types'
+import { useGroupEvents } from '../api/useGroupEvents'
 import { Alert } from '../components/Alert'
 import { PhaseBadge, RoleBadge } from '../components/Badge'
 import { Button } from '../components/Button'
@@ -32,6 +34,11 @@ const NARROW_BODY = 'mx-auto flex w-full flex-col gap-6 px-4 py-5 md:max-w-120 m
 const RANKING_MIN_WIDTH = 448
 const SECTION_GAP = 24
 
+/** 그룹을 볼 수 없는 오류(구성원 아님 403, 없는 그룹 404)인지 */
+function isNoAccessError(error: Error | null): boolean {
+  return error instanceof ApiError && (error.status === 403 || error.status === 404)
+}
+
 /** 주소의 그룹 번호. 숫자가 아니면 null. */
 function parseGroupId(value: string | undefined): number | null {
   return value !== undefined && /^\d{1,15}$/.test(value) ? Number(value) : null
@@ -43,7 +50,13 @@ export default function BoardPage() {
     queryKey: boardQueryKey(groupId ?? 0),
     queryFn: ({ signal }) => fetchBoard(groupId ?? 0, signal),
     enabled: groupId !== null,
+    // 다른 화면에 있는 동안에는 실시간 알림을 받지 못했으므로, 들어올 때마다 (기존 데이터를 보여 주며) 다시 불러온다.
+    refetchOnMount: 'always',
   })
+  const noAccess = isNoAccessError(board.error)
+
+  // 그룹을 볼 수 있을 때만 실시간 알림을 받는다.
+  useGroupEvents(groupId, board.data !== undefined && !noAccess)
 
   if (groupId === null) {
     return <NoAccess title="그룹을 찾을 수 없어요" description="주소가 바뀌었거나 없는 그룹이에요." />
@@ -60,7 +73,9 @@ export default function BoardPage() {
     )
   }
 
-  if (board.isError) {
+  // 다시 불러오기(실시간 알림, 창 다시 보기)가 실패해도 받아 둔 데이터가 있으면 그대로 보여 준다.
+  // 403·404이거나 데이터가 아직 없을 때만 오류 화면으로 바꾼다.
+  if (board.isError && (noAccess || board.data === undefined)) {
     const { error } = board
     if (error instanceof ApiError && (error.status === 403 || error.status === 404)) {
       return (

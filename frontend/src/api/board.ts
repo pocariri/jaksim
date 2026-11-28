@@ -1,9 +1,10 @@
 // PC 현황판 API(contracts/api.md "PC 현황판"): 달력형 표, 순위, 사람별 벌금, 기금, 정산 내역.
 import { get } from './client'
+import { groupQueryKey } from './groups'
 import type { Board } from './types'
 
 export function boardQueryKey(groupId: number) {
-  return ['board', groupId] as const
+  return [...groupQueryKey(groupId), 'board'] as const
 }
 
 /** 구성원이 아니면 403 FORBIDDEN, 없는 그룹이면 404 NOT_FOUND. */

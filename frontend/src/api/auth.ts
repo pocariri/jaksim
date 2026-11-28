@@ -9,6 +9,14 @@ export function fetchMe(signal?: AbortSignal): Promise<Me> {
   return get<Me>('/api/auth/me', { signal, skipUnauthorizedHandler: true })
 }
 
+/**
+ * 로그인한 화면 안에서 세션이 살아 있는지 확인한다(실시간 연결을 다시 열기 전 등).
+ * fetchMe와 달리 401이면 등록된 전역 401 처리(RequireAuth: 로그인 화면으로 보내기)를 부른다.
+ */
+export function checkSession(signal?: AbortSignal): Promise<Me> {
+  return get<Me>('/api/auth/me', { signal })
+}
+
 /** 비밀번호가 틀리면 401 BAD_CREDENTIALS. 화면에서 처리하므로 전역 401 처리는 부르지 않는다. */
 export function login(body: LoginRequest): Promise<Me> {
   return post<Me>('/api/auth/login', body, { skipUnauthorizedHandler: true })

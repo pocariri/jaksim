@@ -1,9 +1,10 @@
 // 폰 화면 API(contracts/api.md "폰 화면"): 오늘 화면 정보, 인증 사진 올리기.
 import { get, post } from './client'
+import { groupQueryKey } from './groups'
 import type { Certification, Today } from './types'
 
 export function todayQueryKey(groupId: number) {
-  return ['today', groupId] as const
+  return [...groupQueryKey(groupId), 'today'] as const
 }
 
 /** 구성원이 아니면 403 FORBIDDEN, 없는 그룹이면 404 NOT_FOUND. */
