@@ -19,11 +19,21 @@ export function formatWon(amount: number | string): string {
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 
+/** '2026-12-01' -> '화'. 날짜 글자만으로 계산하므로 브라우저 시간대와 관계없다. */
+export function formatWeekday(date: DateString): string {
+  const [year, month, day] = date.split('-').map(Number)
+  return WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]
+}
+
 /** '2026-12-01' -> '12월 1일 (화)'. 날짜 글자만으로 계산하므로 브라우저 시간대와 관계없다. */
 export function formatKoreanDate(date: DateString): string {
-  const [year, month, day] = date.split('-').map(Number)
-  const weekday = WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]
-  return `${month}월 ${day}일 (${weekday})`
+  const [, month, day] = date.split('-').map(Number)
+  return `${month}월 ${day}일 (${formatWeekday(date)})`
+}
+
+/** '2026-12-01' -> '12.01 (화)' (현황판의 기간, 정산 내역 날짜) */
+export function formatMonthDayWeekday(date: DateString): string {
+  return `${formatMonthDay(date)} (${formatWeekday(date)})`
 }
 
 const TIME_FORMAT = new Intl.DateTimeFormat('ko-KR', {

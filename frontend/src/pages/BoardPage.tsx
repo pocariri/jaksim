@@ -1,12 +1,220 @@
-// 자리표시. 현황판(달력형 표, 순위, 벌금, 정산 내역)은 뒤 작업에서 만든다.
-import { useParams } from 'react-router'
+// /g/:groupId/board PC 현황판 (Figma 12:3154 5명 × 14일, 12:1133 20명 × 21일, 12:3606 사진 크게 보기)
+// 위에서부터: 그룹 정보(단계·역할 배지, 목표, 기간·일수·인원·초대 코드), 숫자 카드 4개(FineSummary),
+// 인증 현황 표(CalendarTable), 벌금 순위(Ranking)와 정산 내역(Ledger).
+// 배치(design.md): 본문 바깥 여백 32px, 구역 간격 24px.
+// - 표 카드 옆에 순위 카드가 들어갈 자리가 있으면 옆에 두고 정산 내역은 그 아래 폭 가득(5명 크기).
+// - 없으면 표 아래에 순위와 정산 내역을 반씩 놓는다(20명 크기). 반씩 놓을 폭도 없으면(폰 등) 차례로 쌓는다.
+// 실시간 갱신(US5), 반려(US6), 면제(US8)는 아직 없다.
+import { useQuery } from '@tanstack/react-query'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router'
+import { boardQueryKey, fetchBoard } from '../api/board'
+import { ApiError } from '../api/client'
+import type { Board } from '../api/types'
+import { Alert } from '../components/Alert'
+import { PhaseBadge, RoleBadge } from '../components/Badge'
+import { Button } from '../components/Button'
+import { CalendarTable, type PhotoTarget } from '../components/CalendarTable'
+import { CARD } from '../components/cardStyle'
+import { EmptyState } from '../components/EmptyState'
+import { FineSummary } from '../components/FineSummary'
+import { Ledger } from '../components/Ledger'
+import { PhotoModal } from '../components/PhotoModal'
+import { Ranking } from '../components/Ranking'
+import { Spinner } from '../components/Spinner'
+import { calendarCardWidth } from '../lib/boardLayout'
+import { formatMonthDayWeekday } from '../lib/format'
+
+const BODY = 'flex w-full flex-col gap-6 px-4 py-5 md:p-8'
+const NARROW_BODY = 'mx-auto flex w-full flex-col gap-6 px-4 py-5 md:max-w-120 md:px-0 md:py-10'
+
+/** 순위 카드의 가장 작은 폭(px): RankRow 기본 폭 400px + 카드 안쪽 여백 48px */
+const RANKING_MIN_WIDTH = 448
+const SECTION_GAP = 24
+
+/** 주소의 그룹 번호. 숫자가 아니면 null. */
+function parseGroupId(value: string | undefined): number | null {
+  return value !== undefined && /^\d{1,15}$/.test(value) ? Number(value) : null
+}
 
 export default function BoardPage() {
-  const { groupId } = useParams()
+  const groupId = parseGroupId(useParams().groupId)
+  const board = useQuery({
+    queryKey: boardQueryKey(groupId ?? 0),
+    queryFn: ({ signal }) => fetchBoard(groupId ?? 0, signal),
+    enabled: groupId !== null,
+  })
+
+  if (groupId === null) {
+    return <NoAccess title="그룹을 찾을 수 없어요" description="주소가 바뀌었거나 없는 그룹이에요." />
+  }
+
+  if (board.isPending) {
+    return (
+      <div className={NARROW_BODY}>
+        <p role="status" className="flex items-center justify-center gap-2 py-8 text-sm text-ink-sub">
+          <Spinner size={20} className="text-accent" />
+          현황판을 불러오는 중
+        </p>
+      </div>
+    )
+  }
+
+  if (board.isError) {
+    const { error } = board
+    if (error instanceof ApiError && (error.status === 403 || error.status === 404)) {
+      return (
+        <NoAccess
+          title={error.status === 403 ? '이 그룹을 볼 수 없어요' : '그룹을 찾을 수 없어요'}
+          description={error.message}
+        />
+      )
+    }
+    return (
+      <div className={NARROW_BODY}>
+        <h1 className="sr-only">현황판</h1>
+        <div className="flex flex-col items-start gap-3">
+          <Alert>{error.message}</Alert>
+          <Button
+            variant="secondary"
+            size="small"
+            loading={board.isFetching}
+            onClick={() => void board.refetch()}
+          >
+            다시 시도
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  return <BoardView board={board.data} />
+}
+
+type Layout = 'side' | 'halves' | 'stack'
+
+function BoardView({ board }: { board: Board }) {
+  const { group, dates, rows, today } = board
+
+  // ---------- 배치: 본문 폭을 재서 정한다 ----------
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const [contentWidth, setContentWidth] = useState(0)
+
+  useLayoutEffect(() => {
+    const body = bodyRef.current
+    if (!body) return
+    const measure = () => {
+      const style = getComputedStyle(body)
+      setContentWidth(body.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(body)
+    return () => observer.disconnect()
+  }, [])
+
+  const tableCardWidth = calendarCardWidth(dates.length)
+  const layout: Layout =
+    contentWidth >= tableCardWidth + SECTION_GAP + RANKING_MIN_WIDTH
+      ? 'side'
+      : contentWidth >= RANKING_MIN_WIDTH * 2 + SECTION_GAP
+        ? 'halves'
+        : 'stack'
+
+  // ---------- 사진 크게 보기 ----------
+  const [photo, setPhoto] = useState<PhotoTarget | null>(null)
+  const triggerRef = useRef<HTMLButtonElement | null>(null)
+
+  const openPhoto = useCallback((target: PhotoTarget, trigger: HTMLButtonElement) => {
+    triggerRef.current = trigger
+    setPhoto(target)
+  }, [])
+
+  // 창이 닫히면(창의 inert가 풀린 뒤) 창을 연 칸으로 포커스를 돌려준다.
+  useEffect(() => {
+    if (photo === null && triggerRef.current) {
+      triggerRef.current.focus()
+      triggerRef.current = null
+    }
+  }, [photo])
+
+  const calendar = (
+    <CalendarTable
+      dates={dates}
+      rows={rows}
+      today={today}
+      onOpenPhoto={openPhoto}
+      className={layout === 'side' ? 'shrink-0' : 'w-full'}
+    />
+  )
+  const ranking = <Ranking ranking={board.ranking} fines={board.fines} />
+
   return (
-    <div className="px-8 py-6">
-      <h1 className="text-title font-bold">현황판</h1>
-      <p className="text-sm text-ink-sub">그룹 {groupId}</p>
+    <div ref={bodyRef} className={BODY}>
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <PhaseBadge phase={group.phase} />
+          <RoleBadge role={group.myRole} />
+        </div>
+        <h1 className="text-title font-bold break-words text-ink md:text-display">{group.goal}</h1>
+        <p className="text-base text-ink-sub">
+          {formatMonthDayWeekday(group.startDate)} ~ {formatMonthDayWeekday(group.endDate)} · {dates.length}일 ·
+          구성원 {group.memberCount}명 · 초대 코드 {group.inviteCode}
+        </p>
+      </div>
+
+      <FineSummary board={board} />
+
+      {layout === 'side' && (
+        <>
+          <div className="flex items-start gap-6">
+            {calendar}
+            <Ranking ranking={board.ranking} fines={board.fines} className="flex-1" />
+          </div>
+          <Ledger ledger={board.ledger} scroll="limit" />
+        </>
+      )}
+      {layout === 'halves' && (
+        <>
+          {calendar}
+          <div className="grid grid-cols-2 gap-6">
+            {ranking}
+            <Ledger ledger={board.ledger} scroll="fill" />
+          </div>
+        </>
+      )}
+      {layout === 'stack' && (
+        <>
+          {calendar}
+          {ranking}
+          <Ledger ledger={board.ledger} scroll="limit" />
+        </>
+      )}
+
+      {photo && <PhotoModal target={photo} onClose={() => setPhoto(null)} />}
+    </div>
+  )
+}
+
+/** 없는 그룹이거나 구성원이 아닐 때(404, 403). 내용은 보여 주지 않고 그룹 목록으로 가는 링크를 둔다. */
+function NoAccess({ title, description }: { title: string; description: string }) {
+  return (
+    <div className={NARROW_BODY}>
+      <section className={CARD}>
+        <EmptyState
+          titleAs="h1"
+          title={title}
+          description={description}
+          action={
+            <Link
+              to="/groups"
+              className="inline-flex h-9 items-center justify-center rounded-full bg-accent px-4 text-sm font-bold text-ink-inverse active:bg-accent-pressed"
+            >
+              내 그룹으로 가기
+            </Link>
+          }
+        />
+      </section>
     </div>
   )
 }

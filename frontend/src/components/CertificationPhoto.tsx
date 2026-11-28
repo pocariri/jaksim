@@ -9,9 +9,11 @@ interface CertificationPhotoProps {
   alt: string
   /** 크기·둥글기 (예: 'aspect-square rounded-xl') */
   className?: string
+  /** cover: 자리를 채우게 자른다(기본). contain: 사진 비율을 지키고 전체를 보여 준다(사진 크게 보기). */
+  fit?: 'cover' | 'contain'
 }
 
-export function CertificationPhoto({ src, alt, className = '' }: CertificationPhotoProps) {
+export function CertificationPhoto({ src, alt, className = '', fit = 'cover' }: CertificationPhotoProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const failed = failedSrc === src
 
@@ -34,7 +36,7 @@ export function CertificationPhoto({ src, alt, className = '' }: CertificationPh
             loading="lazy"
             decoding="async"
             onError={() => setFailedSrc(src)}
-            className="relative size-full object-cover"
+            className={`relative size-full ${fit === 'contain' ? 'object-contain' : 'object-cover'}`}
           />
         </>
       )}

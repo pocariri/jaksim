@@ -1,6 +1,6 @@
 // Figma Badge(5:260). 색만으로 구분하지 않도록 글자(와 기호)를 항상 함께 쓴다.
 // 있는 종류: 그룹 단계(phase) 4가지, 내 역할 2가지, 칸 상태 5가지(인증·미인증·반려·면제·대상 아님).
-// 면제 신청(대기·승인·거절), 상한 도달, 취소(면제)는 그 화면을 만들 때 더한다.
+// 벌금: 상한 도달, 취소(면제). 면제 신청(대기·승인·거절)은 그 화면을 만들 때 더한다.
 import type { DayStatus, GroupPhase, Role } from '../api/types'
 import { Icon } from './Icon'
 
@@ -52,4 +52,14 @@ export function DayStatusBadge({ status }: { status: BadgeDayStatus }) {
       {label}
     </span>
   )
+}
+
+/** 벌금: 상한 도달(FineSummary.capReached). 흰 바탕 + 빨강 테두리와 글자 */
+export function CapReachedBadge() {
+  return <span className={`${BASE} border border-danger bg-surface text-danger`}>상한 도달</span>
+}
+
+/** 벌금: 취소(면제)(LedgerEntry.cancelled) */
+export function CancelledBadge() {
+  return <span className={`${BASE} bg-exempt-soft text-exempt`}>취소(면제)</span>
 }

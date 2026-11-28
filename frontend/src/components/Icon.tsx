@@ -10,6 +10,7 @@ import camera32 from '../assets/icons/camera-32.svg'
 import check12 from '../assets/icons/check-12.svg'
 import check16 from '../assets/icons/check-16.svg'
 import chevronRight20 from '../assets/icons/chevron-right-20.svg'
+import clock16 from '../assets/icons/clock-16.svg'
 import copy16 from '../assets/icons/copy-16.svg'
 import crown12 from '../assets/icons/crown-12.svg'
 import image32 from '../assets/icons/image-32.svg'
@@ -18,6 +19,7 @@ import plus16 from '../assets/icons/plus-16.svg'
 import users16 from '../assets/icons/users-16.svg'
 import users24 from '../assets/icons/users-24.svg'
 import x12 from '../assets/icons/x-12.svg'
+import x16 from '../assets/icons/x-16.svg'
 
 const SOURCES = {
   alert: { 12: alert12, 16: alert16, 20: alert20 },
@@ -25,13 +27,14 @@ const SOURCES = {
   camera: { 20: camera20, 32: camera32 },
   check: { 12: check12, 16: check16 },
   chevronRight: { 20: chevronRight20 },
+  clock: { 16: clock16 },
   copy: { 16: copy16 },
   crown: { 12: crown12 },
   image: { 32: image32 },
   info: { 20: info20 },
   plus: { 16: plus16 },
   users: { 16: users16, 24: users24 },
-  x: { 12: x12 },
+  x: { 12: x12, 16: x16 },
 } as const
 
 export type IconName = keyof typeof SOURCES
