@@ -1,14 +1,16 @@
 // Figma Badge(5:260). 색만으로 구분하지 않도록 글자(와 기호)를 항상 함께 쓴다.
 // 있는 종류: 그룹 단계(phase) 4가지, 내 역할 2가지, 칸 상태 5가지(인증·미인증·반려·면제·대상 아님).
 // 벌금: 상한 도달, 취소(면제). 면제 신청: 대기(시계 기호)·승인·거절.
+// 사장님 규칙(현황판 색 정리안 26:2553): 배지는 모두 "연한 배경 + 진한 글씨" 한 가지 모양이다(테두리, 진한 채움 없음).
+// 초록은 인증 상태에만, 빨강은 미인증·상한 도달에만 쓴다.
 import type { DayStatus, ExemptionStatus, GroupPhase, Role } from '../api/types'
 import { Icon } from './Icon'
 
 const PHASE: Record<GroupPhase, { label: string; className: string }> = {
-  UPCOMING: { label: '시작 전', className: 'bg-neutral text-ink-sub' },
+  UPCOMING: { label: '시작 전', className: 'bg-exempt-soft text-exempt' },
   ACTIVE: { label: '진행 중', className: 'bg-accent-soft text-accent' },
   GRACE: { label: '정리 기간', className: 'bg-warning-soft text-warning' },
-  CLOSED: { label: '종료', className: 'border border-line-default bg-subtle text-ink-mute' },
+  CLOSED: { label: '종료', className: 'bg-exempt-soft text-exempt' },
 }
 
 const BASE = 'inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-xs font-bold whitespace-nowrap'
@@ -23,13 +25,13 @@ export function PhaseBadge({ phase }: { phase: GroupPhase }) {
 export function RoleBadge({ role }: { role: Role }) {
   if (role === 'OWNER') {
     return (
-      <span className={`${BASE} bg-accent text-ink-inverse`}>
+      <span className={`${BASE} bg-accent-soft text-accent`}>
         <Icon name="crown" size={12} />
         방장
       </span>
     )
   }
-  return <span className={`${BASE} bg-neutral text-ink-sub`}>구성원</span>
+  return <span className={`${BASE} bg-exempt-soft text-exempt`}>구성원</span>
 }
 
 /** Figma에 배지가 있는 칸 상태. FUTURE(아직 오지 않은 날)는 배지 종류가 없다. */
@@ -40,7 +42,7 @@ const DAY_STATUS: Record<BadgeDayStatus, { label: string; className: string; ico
   MISSED: { label: '미인증', className: 'bg-danger-soft text-danger', icon: 'x' },
   REJECTED: { label: '반려', className: 'bg-warning-soft text-warning', icon: 'alert' },
   EXEMPT: { label: '면제', className: 'bg-exempt-soft text-exempt' },
-  NOT_APPLICABLE: { label: '대상 아님', className: 'border border-line-default bg-subtle text-ink-mute' },
+  NOT_APPLICABLE: { label: '대상 아님', className: 'bg-exempt-soft text-exempt' },
 }
 
 /** 칸 상태: 인증(✓) / 미인증(✕) / 반려(!) / 면제 / 대상 아님 */
@@ -54,9 +56,9 @@ export function DayStatusBadge({ status }: { status: BadgeDayStatus }) {
   )
 }
 
-/** 벌금: 상한 도달(FineSummary.capReached). 흰 바탕 + 빨강 테두리와 글자 */
+/** 벌금: 상한 도달(FineSummary.capReached). 연한 빨강 바탕 + 빨강 글자 */
 export function CapReachedBadge() {
-  return <span className={`${BASE} border border-danger bg-surface text-danger`}>상한 도달</span>
+  return <span className={`${BASE} bg-danger-soft text-danger`}>상한 도달</span>
 }
 
 /** 벌금: 취소(면제)(LedgerEntry.cancelled) */

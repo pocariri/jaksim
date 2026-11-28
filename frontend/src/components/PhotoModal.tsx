@@ -78,7 +78,7 @@ export function PhotoModal({ target, groupId, today, canReject, onClose, onRejec
         aria-labelledby="photo-modal-title"
         aria-describedby="photo-modal-date"
         onKeyDown={handleKeyDown}
-        className="flex max-h-full w-full max-w-120 flex-col gap-4 overflow-y-auto rounded-3xl bg-surface p-6 shadow-dialog"
+        className="flex max-h-full w-full max-w-120 flex-col gap-4 overflow-y-auto rounded-2xl border border-line bg-surface p-6 shadow-dialog"
       >
         <div className="flex items-center gap-2">
           <div className="flex min-w-0 flex-1 flex-col">

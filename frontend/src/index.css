@@ -1,48 +1,69 @@
 @import "tailwindcss";
 
 /*
- * 디자인 기준(specs/001-habit-bet/design.md). 값이 Figma와 다르면 Figma가 기준이다.
+ * 디자인 기준. 값이 Figma와 다르면 Figma가 기준이다.
+ * 색은 Figma "Dashboard" 변수 모음(현황판 · PC 1440 · 색 정리안, 26:2553)을 따른다. 사장님이 확정한 값이다.
+ * 기존 이름(ink, accent, success 등)은 다른 화면이 그대로 쓰므로 지우지 않고 새 값에 잇는다.
+ * 오른쪽 주석의 "Figma: ..."가 잇는 변수 이름이다. Figma에 짝이 없는 이름은 예전 값을 둔다.
  * Tailwind 기본 색은 지우고 아래 색만 쓴다(새 색을 임의로 만들지 않기 위해).
  */
 @theme {
   --color-*: initial;
 
   /* 배경 */
-  --color-page: #f2f4f6;
-  --color-surface: #ffffff;
-  --color-subtle: #f9fafb;
+  --color-page: #f5f6f8; /* Figma: bg/page */
+  --color-panel: #f6f6fc; /* Figma: bg/panel(PC 큰 판의 본문 바탕, 사이드바의 "지금 그룹" 상자) */
+  --color-surface: #ffffff; /* Figma: bg/card */
+  --color-subtle: #f9fafb; /* Figma: cell/na(대상 아님 칸). 비활성 입력 */
   --color-neutral: #e5e8eb;
   --color-neutral-pressed: #d1d6db;
   --color-scrim: rgb(25 31 40 / 0.5);
 
   /* 글자 */
-  --color-ink: #191f28;
-  --color-ink-sub: #4e5968;
-  --color-ink-mute: #636e7b;
+  --color-ink: #1f2329; /* Figma: text/primary */
+  --color-ink-sub: #6b7280; /* Figma: text/secondary */
+  --color-ink-mute: #6b7280; /* Figma: text/secondary(새 기준에는 세 번째 글자 색이 없다) */
   --color-ink-disabled: #b0b8c1;
   --color-ink-inverse: #ffffff;
 
   /* 강조 */
-  --color-accent: #1b64da;
+  --color-accent: #3b63c9; /* Figma: brand/primary */
   --color-accent-pressed: #1957c2;
-  --color-accent-soft: #e8f3ff;
+  --color-accent-soft: #eaf0fb; /* Figma: brand/subtle */
   --color-accent-bright: #3182f6; /* 장식용. 글자의 배경으로 쓰지 않는다 */
 
   /* 테두리 */
-  --color-line: #e5e8eb;
+  --color-line: #e8eaee; /* Figma: border/card. 카드 테두리, 구분선 */
   --color-line-default: #d1d6db;
   --color-line-strong: #808a96;
 
-  /* 상태 */
+  /* 상태: 연한 배경(Figma: status/*-bg) */
+  --color-success-soft: #eaf5ee; /* Figma: status/done-bg */
+  --color-danger-soft: #fbecec; /* Figma: status/missed-bg */
+  --color-warning-soft: #fbf1e6; /* Figma: status/rejected-bg */
+  --color-exempt-soft: #f1f2f4; /* Figma: status/exempt-bg */
+
+  /* 상태: 칸의 기호와 사진 점(Figma: status/*-icon). 글자가 아닌 기호에만 쓴다 */
+  --color-success-icon: #3f8f5a; /* Figma: status/done-icon */
+  --color-danger-icon: #c84b4b; /* Figma: status/missed-icon */
+  --color-warning-icon: #c07a2c; /* Figma: status/rejected-icon */
+  --color-exempt-icon: #8a8f98; /* Figma: status/exempt-icon */
+
+  /*
+   * 상태: 배지 글자. Figma는 배지 글자에도 status/*-icon을 쓰지만, 12px 글자로는 연한 배경과의 대비가
+   * 4.5:1에 못 미친다(2.9~4.0:1). 그래서 글자에는 예전부터 있던 짙은 값을 둔다(새 배경 위 4.6~6.4:1).
+   * 디자이너에게 확인을 넘겼다.
+   */
   --color-success: #0e7c3f;
-  --color-success-soft: #e3f6ea;
   --color-danger: #d22030;
   --color-danger-pressed: #b01825;
-  --color-danger-soft: #fdecee;
   --color-warning: #b84a00;
-  --color-warning-soft: #fff1e3;
   --color-exempt: #4e5968;
-  --color-exempt-soft: #e5e8eb;
+
+  /* 현황판 칸과 차트 */
+  --color-cell-future: #f7f8fa; /* Figma: cell/future(오지 않은 날, 테두리 없음) */
+  --color-chart: #d9dde3; /* Figma: chart/neutral(미니 차트의 회색, 고리 바탕) */
+  --color-chart-track: #eef0f3; /* Figma: chart/bar-track(순위 막대 바탕) */
 
   /* 글꼴: index.html에서 Google Fonts로 불러온다(400, 500, 700) */
   --font-sans: "Noto Sans KR", ui-sans-serif, system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
@@ -61,9 +82,11 @@
   --text-title--line-height: 30px;
   --text-title--letter-spacing: -0.2px;
 
-  /* 그림자 */
+  /* 그림자. 새 현황판의 카드는 그림자 없이 테두리(line)로만 구분한다. shadow-card는 아직 새 디자인이 없는 화면이 쓴다. */
   --shadow-card: 0 2px 8px rgb(25 31 40 / 0.06);
   --shadow-dialog: 0 8px 24px rgb(25 31 40 / 0.16);
+  --shadow-panel: 0 24px 64px rgb(76 62 150 / 0.16); /* Figma: Shadow/Panel(PC 큰 판) */
+  --shadow-pill: 0 6px 20px rgb(76 62 150 / 0.08); /* Figma: Shadow/Card(위쪽 줄의 알약 두 개) */
 }
 
 @layer base {

@@ -1,15 +1,14 @@
-// /g/:groupId/board PC 현황판 (Figma 12:3154 5명 × 14일, 12:1133 20명 × 21일, 12:3606 사진 크게 보기)
-// 위에서부터: 그룹 정보(단계·역할 배지, 목표, 기간·일수·인원·초대 코드), 숫자 카드 4개(FineSummary),
-// 인증 현황 표(CalendarTable), 벌금 순위(Ranking)와 정산 내역(Ledger).
-// 배치(design.md): 본문 바깥 여백 32px, 구역 간격 24px.
-// - 표 카드 옆에 순위 카드가 들어갈 자리가 있으면 옆에 두고 정산 내역은 그 아래 폭 가득(5명 크기).
-// - 없으면 표 아래에 순위와 정산 내역을 반씩 놓는다(20명 크기). 반씩 놓을 폭도 없으면(폰 등) 차례로 쌓는다.
+// /g/:groupId/board PC 현황판(Figma 26:2553 "현황판 · PC 1440 · 5명 × 22일 · 색 정리안").
+// 위에서부터: 위쪽 줄(목표, 단계 배지, 규칙 한 줄 / 오늘 날짜 알약, 초대 코드 알약), 숫자 카드 4장(BoardStats),
+// 인증 현황 표(CalendarTable, 줄 끝 누적 벌금), 순위(Ranking)와 정산 내역(Ledger).
+// 배치: 본문 좌우 24px, 구역 간격 16px. 순위와 정산 내역은 본문이 넓으면 644 : 500 비율로 나란히, 좁으면 차례로 쌓는다.
+// 사람이 많거나(20명) 날이 길어도 같은 구성으로 세로로 늘어나고 본문이 스크롤된다. 표가 카드보다 넓으면 표 영역만 가로로 스크롤한다.
+// 폰 폭(md 미만)은 새 디자인이 없어 새 색과 카드 모양만 따르고 차례로 쌓는다.
 // 실시간 갱신(US5): useGroupEvents가 알림을 받으면 기존 화면을 둔 채 조용히 다시 불러온다(열린 사진 창, 스크롤, 포커스 유지).
 // 반려(US6): 사진 크게 보기 창에서 그 칸의 canReject가 참일 때만 "반려" 버튼이 있고, 성공하면 창을 닫고 결과를 알린다.
-// 면제(US8)는 아직 없다.
 // 사진 창은 칸의 uploadedAt이 있으면 날짜 옆에 올린 시각을 보여 준다.
 import { useQuery } from '@tanstack/react-query'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { boardQueryKey, fetchBoard } from '../api/board'
 import { ApiError } from '../api/client'
@@ -18,23 +17,20 @@ import { useGroupEvents } from '../api/useGroupEvents'
 import { Alert } from '../components/Alert'
 import { PhaseBadge, RoleBadge } from '../components/Badge'
 import { Button } from '../components/Button'
+import { BoardStats } from '../components/BoardStats'
 import { CalendarTable, type PhotoTarget } from '../components/CalendarTable'
 import { CARD } from '../components/cardStyle'
 import { EmptyState } from '../components/EmptyState'
-import { FineSummary } from '../components/FineSummary'
+import { Icon } from '../components/Icon'
 import { Ledger } from '../components/Ledger'
 import { PhotoModal } from '../components/PhotoModal'
 import { Ranking } from '../components/Ranking'
 import { Spinner } from '../components/Spinner'
-import { CALENDAR_REGION_ID, calendarCardWidth, cellKey } from '../lib/boardLayout'
-import { formatKoreanDate, formatMonthDayWeekday } from '../lib/format'
+import { CALENDAR_REGION_ID, cellKey } from '../lib/boardLayout'
+import { datesUntilToday } from '../lib/boardStats'
+import { formatKoreanDate, formatWon } from '../lib/format'
 
-const BODY = 'flex w-full flex-col gap-6 px-4 py-5 md:p-8'
 const NARROW_BODY = 'mx-auto flex w-full flex-col gap-6 px-4 py-5 md:max-w-120 md:px-0 md:py-10'
-
-/** 순위 카드의 가장 작은 폭(px): RankRow 기본 폭 400px + 카드 안쪽 여백 48px */
-const RANKING_MIN_WIDTH = 448
-const SECTION_GAP = 24
 
 /** 그룹을 볼 수 없는 오류(구성원 아님 403, 없는 그룹 404)인지 */
 function isNoAccessError(error: Error | null): boolean {
@@ -108,35 +104,8 @@ export default function BoardPage() {
   return <BoardView board={board.data} />
 }
 
-type Layout = 'side' | 'halves' | 'stack'
-
 function BoardView({ board }: { board: Board }) {
   const { group, dates, rows, today } = board
-
-  // ---------- 배치: 본문 폭을 재서 정한다 ----------
-  const bodyRef = useRef<HTMLDivElement>(null)
-  const [contentWidth, setContentWidth] = useState(0)
-
-  useLayoutEffect(() => {
-    const body = bodyRef.current
-    if (!body) return
-    const measure = () => {
-      const style = getComputedStyle(body)
-      setContentWidth(body.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight))
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(body)
-    return () => observer.disconnect()
-  }, [])
-
-  const tableCardWidth = calendarCardWidth(dates.length)
-  const layout: Layout =
-    contentWidth >= tableCardWidth + SECTION_GAP + RANKING_MIN_WIDTH
-      ? 'side'
-      : contentWidth >= RANKING_MIN_WIDTH * 2 + SECTION_GAP
-        ? 'halves'
-        : 'stack'
 
   // ---------- 사진 크게 보기 ----------
   const [photo, setPhoto] = useState<PhotoTarget | null>(null)
@@ -176,58 +145,18 @@ function BoardView({ board }: { board: Board }) {
       : photo
   const photoCanReject = photoDay?.canReject === true
 
-  const calendar = (
-    <CalendarTable
-      dates={dates}
-      rows={rows}
-      today={today}
-      onOpenPhoto={openPhoto}
-      className={layout === 'side' ? 'shrink-0' : 'w-full'}
-    />
-  )
-  const ranking = <Ranking ranking={board.ranking} fines={board.fines} />
-
   return (
-    <div ref={bodyRef} className={BODY}>
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <PhaseBadge phase={group.phase} />
-          <RoleBadge role={group.myRole} />
+    <div className="flex flex-col pb-6">
+      <BoardTopBar board={board} />
+
+      <div className="flex flex-col gap-4 px-4 md:px-6 md:pt-2">
+        <BoardStats board={board} />
+        <CalendarTable dates={dates} rows={rows} fines={board.fines} today={today} onOpenPhoto={openPhoto} />
+        <div className="grid grid-cols-1 gap-4 @min-[1000px]:grid-cols-[644fr_500fr]">
+          <Ranking ranking={board.ranking} fines={board.fines} elapsedDays={datesUntilToday(board).length} />
+          <Ledger ledger={board.ledger} />
         </div>
-        <h1 className="text-title font-bold break-words text-ink md:text-display">{group.goal}</h1>
-        <p className="text-base text-ink-sub">
-          {formatMonthDayWeekday(group.startDate)} ~ {formatMonthDayWeekday(group.endDate)} · {dates.length}일 ·
-          구성원 {group.memberCount}명 · 초대 코드 {group.inviteCode}
-        </p>
       </div>
-
-      <FineSummary board={board} />
-
-      {layout === 'side' && (
-        <>
-          <div className="flex items-start gap-6">
-            {calendar}
-            <Ranking ranking={board.ranking} fines={board.fines} className="flex-1" />
-          </div>
-          <Ledger ledger={board.ledger} scroll="limit" />
-        </>
-      )}
-      {layout === 'halves' && (
-        <>
-          {calendar}
-          <div className="grid grid-cols-2 gap-6">
-            {ranking}
-            <Ledger ledger={board.ledger} scroll="fill" />
-          </div>
-        </>
-      )}
-      {layout === 'stack' && (
-        <>
-          {calendar}
-          {ranking}
-          <Ledger ledger={board.ledger} scroll="limit" />
-        </>
-      )}
 
       {livePhoto && (
         <PhotoModal
@@ -244,6 +173,40 @@ function BoardView({ board }: { board: Board }) {
       )}
       <p role="status" className="sr-only">
         {announcement}
+      </p>
+    </div>
+  )
+}
+
+/**
+ * 위쪽 줄(Figma 26:2557 Top bar, 높이 64px): 왼쪽 목표(h1)와 단계 배지, 규칙 한 줄(하루 벌금 · 상한 · 구성원 수).
+ * 오른쪽 알약 두 개: 오늘 날짜, 초대 코드. 알약에는 Figma대로 옅은 그림자가 있다.
+ * 내 역할(방장/구성원)은 PC에서는 사이드바의 "지금 그룹" 상자에 있으므로, 사이드바가 없는 폰 폭에서만 배지로 보인다.
+ */
+function BoardTopBar({ board }: { board: Board }) {
+  const { group, today } = board
+  return (
+    <div className="flex min-h-16 flex-wrap items-center gap-x-3 gap-y-3 px-4 py-4 md:px-6 md:py-2.5">
+      <div className="mr-auto flex min-w-0 flex-col">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <h1 className="min-w-0 text-lg font-bold break-words text-ink">{group.goal}</h1>
+          <PhaseBadge phase={group.phase} />
+          <span className="md:hidden">
+            <RoleBadge role={group.myRole} />
+          </span>
+        </div>
+        <p className="text-xs text-ink-sub">
+          하루 {formatWon(group.dailyFine)}원 · {group.fineCap === null ? '상한 없음' : `상한 ${formatWon(group.fineCap)}원`} ·
+          구성원 {group.memberCount}명
+        </p>
+      </div>
+      <p className="flex h-9 items-center gap-2 rounded-full bg-surface px-3 text-sm font-medium whitespace-nowrap text-ink shadow-pill">
+        <Icon name="calendar" size={16} className="text-accent" />
+        오늘 {formatKoreanDate(today)}
+      </p>
+      <p className="flex h-9 items-center gap-2 rounded-full bg-surface px-3 whitespace-nowrap shadow-pill">
+        <span className="text-xs font-medium text-ink-sub">초대 코드</span>
+        <span className="text-sm font-bold text-ink">{group.inviteCode}</span>
       </p>
     </div>
   )

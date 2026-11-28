@@ -9,6 +9,7 @@ import { fetchMe, meQueryKey } from '../api/auth'
 import { ApiError, setUnauthorizedHandler } from '../api/client'
 import { AppHeader } from './AppHeader'
 import { Button } from './Button'
+import { Sidebar } from './Sidebar'
 import { Spinner } from './Spinner'
 
 export function RequireAuth() {
@@ -59,12 +60,31 @@ export function RequireAuth() {
     )
   }
 
+  // 앱 틀(Figma 26:2553의 Panel)
+  // - PC(md 이상): 연한 바탕 위의 둥근 큰 판(그림자는 Figma 그대로). 왼쪽은 흰 사이드바, 오른쪽은 본문.
+  //   틀은 화면 높이에 고정하고 본문(main)만 스크롤한다.
+  // - 폰(md 미만): 사이드바 없이 위쪽 머리말 + 본문. 문서 전체가 스크롤한다(폰 틀의 새 디자인은 아직 없다).
   return (
-    <div className="flex min-h-screen flex-col">
-      <AppHeader me={me.data} />
-      <main className="flex-1">
-        <Outlet />
-      </main>
+    <div className="flex min-h-screen flex-col md:h-dvh md:min-h-0 md:p-4">
+      <a
+        href="#main"
+        onClick={(event) => {
+          event.preventDefault()
+          document.getElementById('main')?.focus()
+        }}
+        className="sr-only z-50 rounded-lg bg-surface px-4 py-2 text-sm font-bold text-accent focus:not-sr-only focus:fixed focus:top-4 focus:left-4"
+      >
+        본문으로 건너뛰기
+      </a>
+      <div className="md:hidden">
+        <AppHeader me={me.data} />
+      </div>
+      <div className="flex flex-1 flex-col md:min-h-0 md:flex-row md:overflow-hidden md:rounded-3xl md:bg-panel md:shadow-panel">
+        <Sidebar me={me.data} className="hidden md:flex" />
+        <main id="main" tabIndex={-1} className="@container relative min-w-0 flex-1 outline-none md:overflow-y-auto">
+          <Outlet />
+        </main>
+      </div>
     </div>
   )
 }
