@@ -47,7 +47,7 @@ Nginx의 `/api` 프록시를 그대로 타며, 로그인 없이 열 수 있다.
 |---|---|---|---|
 | GET `/api/groups` | 없음 | 200 `GroupSummary[]` | 내가 속한 그룹 |
 | POST `/api/groups` | `{goal, startDate, endDate, dailyFine, fineCap?}` | 201 `GroupDetail` | 만든 사람이 방장 |
-| POST `/api/groups/join` | `{inviteCode}` | 200 `GroupDetail` | 이미 구성원이면 그대로 200. 없는 코드 404 `INVITE_CODE_NOT_FOUND`, 종료일이 지난 그룹 409 `GROUP_ENDED`, 20명이 찬 그룹 409 `GROUP_FULL` |
+| POST `/api/groups/join` | `{inviteCode}` | 200 `GroupDetail` | 초대 코드는 서버가 앞뒤 공백을 없애고 대문자로 바꾼 뒤 찾는다. 이미 구성원이면 그대로 200. 없는 코드 404 `INVITE_CODE_NOT_FOUND`, 종료일이 지난 그룹 409 `GROUP_ENDED`, 20명이 찬 그룹 409 `GROUP_FULL` |
 | GET `/api/groups/{groupId}` | 없음 | 200 `GroupDetail` | 구성원만 |
 
 - `GroupSummary` = `{ id, goal, startDate, endDate, phase, myRole, memberCount }`
@@ -69,7 +69,8 @@ Nginx의 `/api` 프록시를 그대로 타며, 로그인 없이 열 수 있다.
 | GET `/api/certifications/{certId}/photo` | 없음 | 200 이미지 | 같은 그룹 구성원만. 반려된 사진은 올린 본인과 방장만. 아니면 403 |
 | POST `/api/certifications/{certId}/reject` | 없음 | 200 `Certification` | 방장만. 본인 인증·기간 밖은 409 |
 
-- `Today` = `{ date, goal, phase, canUpload, my: TodayEntry, members: TodayEntry[], myRejections: Rejection[] }`
+- `Today` = `{ date, goal, phase, canUpload, myTotalFine, my: TodayEntry, members: TodayEntry[], myRejections: Rejection[] }`
+- `myTotalFine`은 내 누적 벌금(원)이다. 현황판의 내 벌금과 같은 값이고, 정산이 생기기 전에는 0이다.
 - `TodayEntry` = `{ membershipId, displayName, status, certification? }` (`status`는 아래 `DayStatus`)
 - `Certification` = `{ id, membershipId, date, status, uploadedAt, photoUrl, canReject }`
 - `Rejection` = `{ certificationId, date, rejectedAt }` (내 인증 가운데 반려된 것, 최신순)

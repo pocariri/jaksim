@@ -55,8 +55,8 @@ description: "작심내기 구현 작업 목록"
 - [X] T008 (백엔드) 사용자 엔티티 `…/jaksim/auth/User.java`, `…/jaksim/auth/UserRepository.java`: data-model.md의 `users.login_id`, `users.password_hash`, `users.display_name`, `users.created_at`
 - [X] T009 (백엔드) 보안 설정 `…/jaksim/config/SecurityConfig.java`: 세션 쿠키(`HttpOnly`, `SameSite=Lax`), BCrypt, CSRF 토큰 끔, 로그인 안 한 요청은 401 JSON. 로그인 없이 허용: `/api/auth/signup`, `/api/auth/login`, `/api/swagger-ui/**`, `/api/v3/api-docs/**`, `/api/admin/**`(관리자 키로 따로 검사)
 - [X] T010 [P] (프론트엔드) API 호출 공통 `frontend/src/api/client.ts`, `frontend/src/api/types.ts`: fetch 래퍼(쿠키 포함, 오류 응답의 `message`를 꺼냄, 401이면 로그인 화면으로), contracts/api.md의 응답 형식을 타입으로 옮긴다
-- [ ] T011 [P] (프론트엔드) 앱 틀 `frontend/src/App.tsx`, `frontend/src/main.tsx`, `frontend/src/components/RequireAuth.tsx`: plan.md "화면과 주소" 표의 주소 5개, QueryClient, 로그인하지 않으면 `/login`으로 보내는 보호 처리, 로그인한 화면 공통 머리말의 로그아웃 버튼(FR-002)
-- [ ] T012 [P] (디자인) Figma에 색·글자·여백 기준과 화면 5개(로그인·가입, 그룹 목록, 폰 화면, PC 현황판)를 그린다. 사장님의 참고 디자인을 받은 뒤 시작한다. 폰 화면은 폭 360px, 현황판의 달력형 표는 20명 × 3주까지 보이게 한다. Figma 주소와 화면별 노드를 `specs/001-habit-bet/design.md`에 적는다
+- [X] T011 [P] (프론트엔드) 앱 틀 `frontend/src/App.tsx`, `frontend/src/main.tsx`, `frontend/src/components/RequireAuth.tsx`: plan.md "화면과 주소" 표의 주소 5개, QueryClient, 로그인하지 않으면 `/login`으로 보내는 보호 처리, 로그인한 화면 공통 머리말의 로그아웃 버튼(FR-002)
+- [X] T012 [P] (디자인) Figma에 색·글자·여백 기준과 화면 5개(로그인·가입, 그룹 목록, 폰 화면, PC 현황판)를 그린다. 사장님의 참고 디자인을 받은 뒤 시작한다. 폰 화면은 폭 360px, 현황판의 달력형 표는 20명 × 3주까지 보이게 한다. Figma 주소와 화면별 노드를 `specs/001-habit-bet/design.md`에 적는다
 - [X] T013 (팀장) 뼈대 확인: `docker compose -f deploy/docker-compose.yml up -d --build`로 빈 화면과 `/api/swagger-ui`가 뜨는지 확인한다
 
 **Checkpoint**: 빈 앱이 Docker로 뜬다. User Story 작업을 시작할 수 있다
@@ -74,9 +74,9 @@ description: "작심내기 구현 작업 목록"
 - [X] T016 [US1] (백엔드) 권한 검사 `…/jaksim/common/GroupAccess.java`: 로그인한 사용자가 그 그룹의 구성원인지, 방장인지 검사해 아니면 403. 이후 모든 그룹 API가 이것을 쓴다(FR-010)
 - [X] T017 [US1] (백엔드) 그룹 서비스 `…/jaksim/group/GroupService.java`, `…/jaksim/group/GroupPhase.java`: 그룹 만들기(FR-005, FR-006의 입력 규칙), 8자리 초대 코드 만들기(FR-007), 참여(그룹 행 잠금 → 이미 구성원이면 그대로, 종료·20명이면 409), 내 그룹 목록, 상세. `phase` 계산은 contracts/api.md의 네 값
 - [X] T018 [US1] (백엔드) 그룹 API `…/jaksim/group/GroupController.java`, `…/jaksim/group/dto/`: contracts/api.md "그룹"의 네 주소와 `GroupSummary`, `GroupDetail`, `Member`
-- [ ] T019 [P] [US1] (프론트엔드) 로그인·가입 화면 `frontend/src/pages/LoginPage.tsx`, `frontend/src/pages/SignupPage.tsx`: 오류 문장을 그대로 보여 준다. design.md의 설계를 따른다
-- [ ] T020 [US1] (프론트엔드) 그룹 목록 화면 `frontend/src/pages/GroupsPage.tsx`: 내 그룹 목록, 그룹 만들기 폼(목표, 시작일, 종료일, 하루 벌금, 비워 둘 수 있는 벌금 상한), 초대 코드 입력, 만든 뒤 초대 코드 표시. 그룹을 고르면 `/g/:groupId`로 간다
-- [ ] T021 [US1] (팀장) quickstart.md 1~3번 검증. Swagger 화면 `/api/swagger-ui`에서 계정·그룹 API가 contracts/api.md와 같은지도 확인하고, 다르면 `specs/001-habit-bet/contracts/api.md`를 먼저 고친다
+- [X] T019 [P] [US1] (프론트엔드) 로그인·가입 화면 `frontend/src/pages/LoginPage.tsx`, `frontend/src/pages/SignupPage.tsx`: 오류 문장을 그대로 보여 준다. design.md의 설계를 따른다
+- [X] T020 [US1] (프론트엔드) 그룹 목록 화면 `frontend/src/pages/GroupsPage.tsx`: 내 그룹 목록, 그룹 만들기 폼(목표, 시작일, 종료일, 하루 벌금, 비워 둘 수 있는 벌금 상한), 초대 코드 입력, 만든 뒤 초대 코드 표시. 그룹을 고르면 `/g/:groupId`로 간다
+- [X] T021 [US1] (팀장) quickstart.md 1~3번 검증. Swagger 화면 `/api/swagger-ui`에서 계정·그룹 API가 contracts/api.md와 같은지도 확인하고, 다르면 `specs/001-habit-bet/contracts/api.md`를 먼저 고친다
 
 **Checkpoint**: 가입부터 초대 코드 참여까지 동작한다
 
