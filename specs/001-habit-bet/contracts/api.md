@@ -65,7 +65,7 @@ Nginx의 `/api` 프록시를 그대로 타며, 로그인 없이 열 수 있다.
 | 메서드와 주소 | 요청 | 응답 | 비고 |
 |---|---|---|---|
 | GET `/api/groups/{groupId}/today` | 없음 | 200 `Today` | |
-| POST `/api/groups/{groupId}/certifications` | multipart `photo` | 201 `Certification` | 기간 아님·이미 인증함 409, 형식 오류 400, 크기 초과 413 |
+| POST `/api/groups/{groupId}/certifications` | multipart `photo` | 201 `Certification` | 기간 아님 409 `OUT_OF_PERIOD`, 이미 인증함 409 `ALREADY_CERTIFIED`, 형식 오류·빈 파일 400 `INVALID_INPUT`, 크기 초과 413 `FILE_TOO_LARGE` |
 | GET `/api/certifications/{certId}/photo` | 없음 | 200 이미지 | 같은 그룹 구성원만. 반려된 사진은 올린 본인과 방장만. 아니면 403 |
 | POST `/api/certifications/{certId}/reject` | 없음 | 200 `Certification` | 방장만. 본인 인증·기간 밖은 409 |
 
@@ -75,6 +75,12 @@ Nginx의 `/api` 프록시를 그대로 타며, 로그인 없이 열 수 있다.
 - `Certification` = `{ id, membershipId, date, status, uploadedAt, photoUrl, canReject }`
 - `Rejection` = `{ certificationId, date, rejectedAt }` (내 인증 가운데 반려된 것, 최신순)
 - `TodayEntry.certification`에는 인정된 인증만 담는다. 반려된 인증은 본인에게 `myRejections`로만 알린다.
+- `members`는 나를 포함한 모든 구성원이고 참여한 순이다.
+- `canUpload`는 기간 중(`ACTIVE`)이고 오늘 인정된 인증이 없을 때만 true다.
+- 종료일이 지난 뒤(`GRACE`, `CLOSED`)에는 `today`의 `status`를 `NOT_APPLICABLE`로 내려 준다.
+- `photoUrl`은 같은 주소의 상대 경로(`/api/certifications/{id}/photo`)라서 `<img src>`에 그대로 넣는다.
+- `canReject`는 반려 기능(US6)이 생기기 전까지 항상 false다.
+- 사진 형식은 파일 이름이나 Content-Type이 아니라 파일 앞부분 바이트로 판별한다.
 
 ## PC 현황판
 

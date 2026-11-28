@@ -88,14 +88,14 @@ description: "작심내기 구현 작업 목록"
 
 **Independent Test**: 폰 크기 화면에서 사진을 올리면 "오늘 인증 완료"로 바뀌고 사진이 보인다 (quickstart.md 4~5)
 
-- [ ] T022 [US2] (백엔드) 인증 엔티티 `…/jaksim/certification/Certification.java`, `…/jaksim/certification/CertificationRepository.java`: data-model.md의 `certification.membership_id`, `certification.cert_date`, `certification.photo_path`, `certification.content_type`, `certification.status`, `certification.uploaded_at`, `certification.rejected_at`
-- [ ] T023 [P] [US2] (백엔드) 사진 저장 `…/jaksim/certification/PhotoStorage.java`: 무작위 파일 이름으로 저장·읽기·삭제. 파일 앞부분 바이트로 JPEG·PNG·WebP인지 확인하고 아니면 400(FR-013)
-- [ ] T024 [P] [US2] (백엔드) 날짜 칸 상태 계산 `…/jaksim/board/DayStatusCalculator.java`, `…/jaksim/board/DayStatus.java`: data-model.md "날짜 한 칸의 상태" 표를 DB에 기대지 않는 순수 함수로 만든다. 승인된 면제 여부는 인자로 받는다(US8 전까지는 항상 거짓)
-- [ ] T025 [US2] (백엔드) 인증 올리기 `…/jaksim/certification/CertificationService.java`: data-model.md "잠금 규칙"의 순서를 지킨다(파일 먼저 저장 → 그룹 행 잠금 → 시계 → 기간·중복 검사 → 저장, 실패하면 파일 삭제). 기간 밖과 이미 인증한 날은 409(FR-012). 사진 읽기는 같은 그룹 구성원만(FR-010)
-- [ ] T026 [US2] (백엔드) 폰 화면 API `…/jaksim/certification/CertificationController.java`, `…/jaksim/board/TodayService.java`, `…/jaksim/board/TodayController.java`: contracts/api.md "폰 화면"의 `today`, 인증 올리기, 사진 내려 주기와 `Today`, `TodayEntry`, `Certification`. `myRejections`는 빈 목록으로 둔다(US6에서 채운다)
-- [ ] T027 [P] [US2] (프론트엔드) 사진 줄이기 `frontend/src/lib/resizeImage.ts`: canvas로 긴 변 1600px 이하의 JPEG로 바꾼다. 바꾸지 못하면 원본을 그대로 올린다(research.md 3번)
-- [ ] T028 [US2] (프론트엔드) 폰 화면 `frontend/src/pages/GroupPhonePage.tsx`, `frontend/src/components/PhotoUpload.tsx`, `frontend/src/components/TodayFeed.tsx`: 목표, 내 오늘 상태, 사진 올리기, 친구들의 오늘 사진과 미인증자, 기간이 아니면 안내. 폭 360px에서 가로 스크롤이 없어야 한다(FR-015). 현황판으로 가는 링크를 둔다
-- [ ] T029 [US2] (팀장) quickstart.md 4~5번 검증
+- [X] T022 [US2] (백엔드) 인증 엔티티 `…/jaksim/certification/Certification.java`, `…/jaksim/certification/CertificationRepository.java`: data-model.md의 `certification.membership_id`, `certification.cert_date`, `certification.photo_path`, `certification.content_type`, `certification.status`, `certification.uploaded_at`, `certification.rejected_at`
+- [X] T023 [P] [US2] (백엔드) 사진 저장 `…/jaksim/certification/PhotoStorage.java`: 무작위 파일 이름으로 저장·읽기·삭제. 파일 앞부분 바이트로 JPEG·PNG·WebP인지 확인하고 아니면 400(FR-013)
+- [X] T024 [P] [US2] (백엔드) 날짜 칸 상태 계산 `…/jaksim/board/DayStatusCalculator.java`, `…/jaksim/board/DayStatus.java`: data-model.md "날짜 한 칸의 상태" 표를 DB에 기대지 않는 순수 함수로 만든다. 승인된 면제 여부는 인자로 받는다(US8 전까지는 항상 거짓)
+- [X] T025 [US2] (백엔드) 인증 올리기 `…/jaksim/certification/CertificationService.java`: data-model.md "잠금 규칙"의 순서를 지킨다(파일 먼저 저장 → 그룹 행 잠금 → 시계 → 기간·중복 검사 → 저장, 실패하면 파일 삭제). 기간 밖과 이미 인증한 날은 409(FR-012). 사진 읽기는 같은 그룹 구성원만(FR-010)
+- [X] T026 [US2] (백엔드) 폰 화면 API `…/jaksim/certification/CertificationController.java`, `…/jaksim/board/TodayService.java`, `…/jaksim/board/TodayController.java`: contracts/api.md "폰 화면"의 `today`, 인증 올리기, 사진 내려 주기와 `Today`, `TodayEntry`, `Certification`. `myRejections`는 빈 목록으로 둔다(US6에서 채운다)
+- [X] T027 [P] [US2] (프론트엔드) 사진 줄이기 `frontend/src/lib/resizeImage.ts`: canvas로 긴 변 1600px 이하의 JPEG로 바꾼다. 바꾸지 못하면 원본을 그대로 올린다(research.md 3번)
+- [X] T028 [US2] (프론트엔드) 폰 화면 `frontend/src/pages/GroupPhonePage.tsx`, `frontend/src/components/PhotoUpload.tsx`, `frontend/src/components/TodayFeed.tsx`: 목표, 내 오늘 상태, 사진 올리기, 친구들의 오늘 사진과 미인증자, 기간이 아니면 안내. 폭 360px에서 가로 스크롤이 없어야 한다(FR-015). 현황판으로 가는 링크를 둔다
+- [X] T029 [US2] (팀장) quickstart.md 4~5번 검증
 
 **Checkpoint**: 폰 화면에서 인증이 된다
 
