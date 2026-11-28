@@ -5,7 +5,7 @@ import type { CreateGroupRequest, GroupDetail, GroupSummary, JoinGroupRequest } 
 export const groupsQueryKey = ['groups'] as const
 
 /**
- * 그룹 하나에 딸린 조회의 query key 앞부분. today, board(그리고 이후의 exemptions)는 모두 이것으로 시작해야 한다.
+ * 그룹 하나에 딸린 조회의 query key 앞부분. today, board, exemptions, detail은 모두 이것으로 시작해야 한다.
  * 실시간 알림(useGroupEvents)은 이 key로 그 그룹의 조회를 한꺼번에 다시 불러온다.
  */
 export function groupQueryKey(groupId: number) {

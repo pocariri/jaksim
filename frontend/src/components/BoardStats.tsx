@@ -66,7 +66,9 @@ function StatCard({ icon, title, number, unit, srValue, pill, chart }: StatCardP
       <dd className="col-start-1 justify-self-start rounded-full bg-accent-soft px-2 py-1 text-xs font-bold whitespace-nowrap text-accent">
         {pill}
       </dd>
-      <dd className="col-start-2 row-span-3 row-start-1 flex min-w-0 justify-end">{chart}</dd>
+      {/* 막대가 많으면(긴 기간) 막대의 가장 작은 폭이 남은 자리보다 넓어질 수 있다. 큰 숫자 위로 넘쳐 겹치지 않게
+          차트 자리 밖은 잘라 낸다(오른쪽 정렬이라 최근 쪽이 남는다). 차트는 꾸밈이고 같은 내용을 글로 읽어 준다. */}
+      <dd className="col-start-2 row-span-3 row-start-1 flex min-w-0 justify-end overflow-hidden">{chart}</dd>
     </div>
   )
 }

@@ -6,8 +6,16 @@
 // - 카드보다 표가 넓으면 표 영역만 가로로 스크롤한다. 행 머리(이름)는 왼쪽에 고정하고, 본문이 넓으면 누적 벌금도 오른쪽에 고정한다.
 // - REJECTED 칸은 방장에게만 certificationId가 오므로 방장에게만 눌러서 반려한 사진을 다시 볼 수 있다.
 // - 칸마다 data-cell-key(membershipId와 날짜)를 단다. 사진 창을 닫을 때 연 버튼이 사라졌으면 같은 칸을 찾는 데 쓴다.
+import type { CSSProperties } from 'react'
 import type { BoardDay, BoardRow, DateString, DateTimeString, DayStatus, FineSummary } from '../api/types'
-import { CALENDAR_REGION_ID, calendarTableMinWidth, cellKey, ROW_HEADER_PADDING, ROW_HEADER_WIDTH } from '../lib/boardLayout'
+import {
+  CALENDAR_REGION_ID,
+  calendarTableMinWidth,
+  cellKey,
+  ROW_HEADER_PADDING,
+  ROW_HEADER_WIDTH,
+  summaryWidth,
+} from '../lib/boardLayout'
 import { formatKoreanDate, formatWeekday, formatWon } from '../lib/format'
 import { Avatar } from './Avatar'
 import { CapReachedBadge, RoleBadge } from './Badge'
@@ -121,6 +129,7 @@ function CellFace({ look, photo }: { look: CellLook; photo: boolean }) {
 
 export function CalendarTable({ dates, rows, fines, today, onOpenPhoto }: CalendarTableProps) {
   const fineByMember = new Map(fines.map((fine) => [fine.membershipId, fine]))
+  const summary = summaryWidth(fines.map((fine) => `${formatWon(fine.totalFine)}원`))
 
   return (
     <section
@@ -134,17 +143,25 @@ export function CalendarTable({ dates, rows, fines, today, onOpenPhoto }: Calend
         <BoardLegend />
       </div>
 
-      {/* 표가 카드보다 넓으면 이 영역만 가로로 스크롤한다. 키보드로도 스크롤할 수 있게 포커스를 받는다. */}
+      {/* 표가 카드보다 넓으면 이 영역만 가로로 스크롤한다. 키보드로도 스크롤할 수 있게 포커스를 받는다.
+          Tab으로 칸을 옮겨 갈 때 포커스된 칸이 고정된 행 머리(와 넓을 때의 누적 벌금 열) 밑에 숨지 않게,
+          그 폭만큼 scroll-padding을 둔다(표가 가장 작은 폭일 때 누적 벌금 열의 폭은 summary). */}
       <div
         id={CALENDAR_REGION_ID}
         role="region"
         aria-labelledby="calendar-title"
         tabIndex={0}
-        className="relative -m-0.5 overflow-x-auto rounded-lg"
+        className="relative -m-0.5 overflow-x-auto rounded-lg scroll-pr-0 @min-[640px]:scroll-pr-(--sticky-right)"
+        style={
+          {
+            scrollPaddingLeft: ROW_HEADER_WIDTH + ROW_HEADER_PADDING + 4,
+            '--sticky-right': `${summary + 4}px`,
+          } as CSSProperties
+        }
       >
         <table
           className="w-full table-fixed border-separate border-spacing-0.5"
-          style={{ minWidth: calendarTableMinWidth(dates.length) }}
+          style={{ minWidth: calendarTableMinWidth(dates.length, summary) }}
         >
           <caption className="sr-only">
             구성원별 날짜별 인증 상태와 누적 벌금. 점이 있는 칸은 눌러서 사진을 볼 수 있어요.

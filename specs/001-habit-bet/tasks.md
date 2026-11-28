@@ -220,7 +220,7 @@ description: "작심내기 구현 작업 목록"
 
 ## Phase 12: Polish
 
-- [ ] T065 [P] (프론트엔드) 화면 전체 점검 `frontend/src/`: 폭 360px에서 가로 스크롤 없음, 불러오는 중·빈 상태·오류 상태 표시, design.md의 설계와 어긋난 곳 수정
+- [X] T065 [P] (프론트엔드) 화면 전체 점검 `frontend/src/`: 폭 360px에서 가로 스크롤 없음, 불러오는 중·빈 상태·오류 상태 표시, design.md의 설계와 어긋난 곳 수정
 - [ ] T066 [P] (팀장) 프로젝트 소개 `README.md`: 서비스 소개, 화면 캡처, 구성도, 실행 방법, Swagger 주소 (포트폴리오와 발표 자료용)
 - [ ] T067 (팀장) quickstart.md의 검증 시나리오 전체를 처음부터 다시 실행하고 `specs/001-habit-bet/quickstart.md`를 실제와 맞게 고친다
 

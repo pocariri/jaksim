@@ -3,6 +3,7 @@
 // 아래에 두 숫자(28 Bold, 강조 파랑)를 반씩: 내 누적 벌금(Today.myTotalFine), 오늘 인증한 사람 수 / 전체.
 // 벌금 숫자 아래 규칙 줄(12px): "하루 1,000원 · 상한 5,000원"(상한이 없으면 "상한 없음"). 상한에 닿으면 그 앞에 "상한 도달" 배지.
 // 그룹 정보를 아직 못 받았거나 받지 못하면 규칙 줄 없이 보인다.
+import { Fragment } from 'react'
 import { formatKoreanDate, formatWon } from '../lib/format'
 import { CapReachedBadge } from './Badge'
 
@@ -37,7 +38,22 @@ export function TodayHero({ date, goal, myTotalFine, certifiedCount, totalCount,
       <dl className="flex w-full items-start gap-4">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <dt className="text-sm font-medium text-ink-sub">내 누적 벌금</dt>
-          <dd className="text-number font-bold break-all text-accent">{formatWon(myTotalFine)}원</dd>
+          {/* 큰 금액이 좁은 폭(320px)에서 숫자 중간("9,999,00 / 0원")이 아니라 쉼표 뒤나 "원" 앞에서 줄을 바꾸게 한다. */}
+          <dd className="text-number font-bold [overflow-wrap:anywhere] text-accent">
+            {formatWon(myTotalFine)
+              .split(',')
+              .map((part, index) => (
+                <Fragment key={index}>
+                  {index > 0 && (
+                    <>
+                      ,<wbr />
+                    </>
+                  )}
+                  {part}
+                </Fragment>
+              ))}
+            원
+          </dd>
           {fineRule && (
             // Figma처럼 한 줄로 두고, 오른쪽 열의 빈 자리(숫자 아래)까지 쓸 수 있게 한다(최대: 카드 안쪽 폭 = 열 폭 × 2 + 간격 16px).
             // 그래도 넘치면(아주 큰 금액) 줄을 바꾼다.

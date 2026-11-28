@@ -20,7 +20,8 @@ export function Sidebar({ me, className = '' }: { me: Me; className?: string }) 
   const logoutMutation = useLogout()
 
   return (
-    <div className={`w-50 shrink-0 flex-col gap-6 bg-surface px-4 pt-6 pb-4 ${className}`}>
+    // 틀이 화면 높이에 고정되므로, 화면이 낮으면(노트북 + 확대 등) 아래쪽 로그아웃이 잘리지 않게 사이드바만 스크롤한다.
+    <div className={`w-50 shrink-0 flex-col gap-6 overflow-y-auto bg-surface px-4 pt-6 pb-4 ${className}`}>
       <Link to="/groups" className="self-start rounded-lg px-2 text-title font-bold text-accent">
         작심내기
       </Link>

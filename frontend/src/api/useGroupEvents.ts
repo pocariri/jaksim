@@ -1,6 +1,6 @@
 // 실시간 알림 구독(contracts/api.md "실시간 알림 (SSE)", research.md 5번).
 // GET /api/groups/{groupId}/events를 EventSource로 열어 두고, 그 그룹의 조회(groupQueryKey로 시작하는 today, board,
-// 이후의 exemptions)를 다시 불러온다.
+// exemptions, 그룹 정보)를 다시 불러온다.
 // - `changed`를 받으면 다시 불러온다. 짧은 시간에 여러 번 오면 한 번으로 묶는다(REFRESH_DELAY_MS).
 // - 연결이 다시 열리면(브라우저의 자동 재연결이든 직접 다시 연 것이든) 끊긴 동안의 변화를 받으려고 다시 불러온다.
 //   맨 처음 연결이 오류 없이 열린 때는 화면이 방금 불러왔으므로 부르지 않는다.

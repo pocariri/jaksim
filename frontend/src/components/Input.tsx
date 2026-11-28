@@ -96,10 +96,11 @@ export function Input({
           className={`${inputBase} pr-7 ${value === '' && !disabled ? 'text-ink-mute' : ''} [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-4 [&::-webkit-calendar-picker-indicator]:m-0 [&::-webkit-calendar-picker-indicator]:size-5 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:p-0 [&::-webkit-calendar-picker-indicator]:opacity-0`}
           {...rest}
         />
+        {/* Firefox는 달력 단추를 숨길 수 없어 자기 단추를 그대로 보여 주므로, 기호가 둘이 되지 않게 이 기호를 뺀다. */}
         <Icon
           name="calendar"
           size={20}
-          className={`pointer-events-none absolute right-4 ${disabled ? 'text-ink-disabled' : 'text-ink-sub'}`}
+          className={`pointer-events-none absolute right-4 [@supports(-moz-appearance:none)]:hidden ${disabled ? 'text-ink-disabled' : 'text-ink-sub'}`}
         />
       </>
     )

@@ -14,7 +14,7 @@
   --color-page: #f5f6f8; /* Figma: bg/page */
   --color-panel: #f6f6fc; /* Figma: bg/panel(PC 큰 판의 본문 바탕, 사이드바의 "지금 그룹" 상자) */
   --color-surface: #ffffff; /* Figma: bg/card */
-  --color-subtle: #f9fafb; /* Figma: cell/na(대상 아님 칸). 비활성 입력 */
+  --color-subtle: #f9fafb; /* Figma: cell/na(대상 아님 칸) */
   --color-neutral: #e5e8eb;
   --color-neutral-pressed: #d1d6db;
   --color-scrim: rgb(25 31 40 / 0.5);
@@ -30,11 +30,9 @@
   --color-accent: #3b63c9; /* Figma: brand/primary */
   --color-accent-pressed: #1957c2;
   --color-accent-soft: #eaf0fb; /* Figma: brand/subtle */
-  --color-accent-bright: #3182f6; /* 장식용. 글자의 배경으로 쓰지 않는다 */
 
   /* 테두리 */
   --color-line: #e8eaee; /* Figma: border/card. 카드 테두리, 구분선 */
-  --color-line-default: #d1d6db;
   --color-line-strong: #808a96;
 
   /* 상태: 연한 배경(Figma: status/*-bg) */

@@ -22,7 +22,8 @@ export function CertificationPhoto({ src, alt, className = '', fit = 'cover' }: 
       {failed ? (
         <span className="flex flex-col items-center gap-1 px-2 text-center text-ink-sub">
           <Icon name="image" size={32} />
-          <span className="text-xs">
+          {/* bg/neutral 위라 보조 글자색은 3.9:1로 모자라서 회색 짙은 글자(exempt, 5.8:1)를 쓴다(PhotoUpload의 "올리는 중…"과 같다). */}
+          <span className="text-xs text-exempt">
             <span className="sr-only">{alt}: </span>
             사진을 불러오지 못했어요
           </span>

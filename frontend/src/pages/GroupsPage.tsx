@@ -114,7 +114,8 @@ export default function GroupsPage() {
         </div>
       )}
       {groups.isSuccess && groups.data.length > 0 && (
-        <ul aria-label="내 그룹 목록" className="grid gap-3 md:grid-cols-2 md:gap-4">
+        // grid-cols-1을 꼭 둔다(아래 TwoColumns와 같은 까닭). 띄어쓰기 없는 긴 목표가 열을 넓혀 폰 폭에서 넘치지 않게 한다.
+        <ul aria-label="내 그룹 목록" className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
           {groups.data.map((group) => (
             <li key={group.id} className="flex">
               <GroupListItem group={group} />
@@ -289,8 +290,10 @@ function CreateGroupForm({
   )
 }
 
+// grid-cols-1(minmax(0, 1fr))을 꼭 둔다. 열을 정하지 않으면 Safari·Firefox에서 금액 입력 칸이 제 기본 폭만큼 열을 넓혀
+// 폰 폭(360px)에서 카드 밖으로 넘친다.
 function TwoColumns({ children }: { children: ReactNode }) {
-  return <div className="grid gap-4 md:grid-cols-2">{children}</div>
+  return <div className="grid grid-cols-1 gap-4 md:grid-cols-2">{children}</div>
 }
 
 // ---------- 만든 직후 안내 ----------
