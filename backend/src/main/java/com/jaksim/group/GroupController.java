@@ -51,7 +51,8 @@ public class GroupController {
 	}
 
 	@Operation(summary = "초대 코드로 참여",
-			description = "이미 구성원이면 그대로 200. 없는 코드 404 INVITE_CODE_NOT_FOUND, "
+			description = "받은 초대 코드는 앞뒤 공백을 없애고 대문자로 바꿔서 찾는다(\" ab12cd34 \"도 AB12CD34로 찾는다). "
+					+ "이미 구성원이면 그대로 200. 없는 코드 404 INVITE_CODE_NOT_FOUND, "
 					+ "종료일이 지난 그룹 409 GROUP_ENDED, 20명이 찬 그룹 409 GROUP_FULL")
 	@PostMapping("/join")
 	public GroupDetail join(@AuthenticationPrincipal Long userId, @Valid @RequestBody JoinGroupRequest request) {

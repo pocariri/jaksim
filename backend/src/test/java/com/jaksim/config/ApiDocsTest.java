@@ -1,0 +1,49 @@
+package com.jaksim.config;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.notNullValue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.web.servlet.MockMvc;
+
+/** Swagger 문서(/api/v3/api-docs)가 contracts/api.md의 약속을 설명하는지 확인한다. */
+@SpringBootTest
+@AutoConfigureMockMvc
+class ApiDocsTest {
+
+	@Autowired
+	MockMvc mockMvc;
+
+	@Test
+	void 초대_코드_참여는_앞뒤_공백을_없애고_대문자로_바꿔서_찾는다고_설명한다() throws Exception {
+		mockMvc.perform(get("/api/v3/api-docs"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.paths['/api/groups/join'].post.description",
+					containsString("앞뒤 공백을 없애고 대문자로 바꿔서 찾는다")))
+			.andExpect(jsonPath("$.components.schemas.JoinGroupRequest.properties.inviteCode.description",
+					containsString("앞뒤 공백을 없애고 대문자로 바꿔서 찾는다")));
+	}
+
+	@Test
+	void 폰_화면_API가_한국어_설명과_함께_문서에_나온다() throws Exception {
+		mockMvc.perform(get("/api/v3/api-docs"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.paths['/api/groups/{groupId}/today'].get.summary").value("오늘 화면"))
+			.andExpect(jsonPath("$.paths['/api/groups/{groupId}/certifications'].post.requestBody.content['multipart/form-data']",
+					notNullValue()))
+			.andExpect(jsonPath("$.paths['/api/groups/{groupId}/certifications'].post.description",
+					containsString("ALREADY_CERTIFIED")))
+			.andExpect(jsonPath("$.paths['/api/certifications/{certId}/photo'].get.summary").value("인증 사진 받기"))
+			.andExpect(jsonPath("$.components.schemas.Certification.properties.photoUrl.example")
+				.value("/api/certifications/12/photo"))
+			.andExpect(jsonPath("$.components.schemas.Today.properties.myTotalFine.description",
+					containsString("누적 벌금")));
+	}
+
+}

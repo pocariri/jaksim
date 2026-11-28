@@ -22,7 +22,11 @@ public enum ErrorCode {
 	// 그룹
 	INVITE_CODE_NOT_FOUND(HttpStatus.NOT_FOUND, "초대 코드가 올바르지 않아요."),
 	GROUP_ENDED(HttpStatus.CONFLICT, "기간이 끝난 그룹에는 참여할 수 없어요."),
-	GROUP_FULL(HttpStatus.CONFLICT, "구성원이 20명이라 더 참여할 수 없어요.");
+	GROUP_FULL(HttpStatus.CONFLICT, "구성원이 20명이라 더 참여할 수 없어요."),
+
+	// 인증
+	OUT_OF_PERIOD(HttpStatus.CONFLICT, "그룹 기간이 아니라 인증할 수 없어요."),
+	ALREADY_CERTIFIED(HttpStatus.CONFLICT, "오늘은 이미 인증했어요.");
 
 	private final HttpStatus status;
 	private final String message;
