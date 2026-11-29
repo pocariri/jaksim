@@ -2,90 +2,82 @@
 
 /*
  * 디자인 기준. 값이 Figma와 다르면 Figma가 기준이다.
- * 색은 Figma "Dashboard" 변수 모음(현황판 · PC 1440 · 색 정리안, 26:2553)을 따른다. 사장님이 확정한 값이다.
- * 기존 이름(ink, accent, success 등)은 다른 화면이 그대로 쓰므로 지우지 않고 새 값에 잇는다.
- * 오른쪽 주석의 "Figma: ..."가 잇는 변수 이름이다. Figma에 짝이 없는 이름은 예전 값을 둔다.
+ * 색은 Figma 변수 모음 "V12"(페이지 Screens v4 (시안), 사장님 확정)를 따른다. 간격·크기는 "V7"·"V8".
+ * 오른쪽 주석의 "Figma: ..."가 잇는 변수 이름이다.
  * Tailwind 기본 색은 지우고 아래 색만 쓴다(새 색을 임의로 만들지 않기 위해).
+ * 파랑(예전 brand/primary)과 초록(예전 인증)은 V12에서 모두 빠졌다.
  */
 @theme {
   --color-*: initial;
 
   /* 배경 */
-  --color-page: #f5f6f8; /* Figma: bg/page */
-  --color-panel: #f6f6fc; /* Figma: bg/panel(PC 큰 판의 본문 바탕, 사이드바의 "지금 그룹" 상자) */
+  --color-outer: #edeef3; /* Figma: bg/window-outer(PC 창 바깥, PC 로그인·가입 바탕) */
+  --color-page: #f7f6fa; /* Figma: bg/page(창 안, 폰 바탕, 사진 올리기 자리, 면제 줄) */
   --color-surface: #ffffff; /* Figma: bg/card */
-  --color-subtle: #f9fafb; /* Figma: cell/na(대상 아님 칸) */
-  --color-neutral: #e5e8eb;
-  --color-neutral-pressed: #d1d6db;
-  --color-scrim: rgb(25 31 40 / 0.5);
+  --color-neutral: #ecebef; /* Figma: neutral/bar(보조 버튼, 사진 자리, 차트 막대 바탕, 시작 전·구성원 배지) */
+  --color-scrim: rgb(19 19 23 / 0.5); /* Figma: neutral/dark 50%(창 뒤 막) */
 
   /* 글자 */
-  --color-ink: #1f2329; /* Figma: text/primary */
-  --color-ink-sub: #6b7280; /* Figma: text/secondary */
-  --color-ink-mute: #6b7280; /* Figma: text/secondary(새 기준에는 세 번째 글자 색이 없다) */
-  --color-ink-disabled: #b0b8c1;
-  --color-ink-inverse: #ffffff;
+  --color-ink: #131317; /* Figma: text/primary = neutral/dark = accent/strong = accent/on-main */
+  --color-ink-sub: #6f6e74; /* Figma: text/secondary(보조 글자, 자리 표시 글자, 입력 칸 테두리) */
+  --color-ink-mute: #9b999e; /* Figma: text/muted(사진 점, 면제 칸의 "면") */
+  --color-ink-on-subtle: #545454; /* Figma: text/secondary-on-subtle = cell/done-icon */
+  --color-ink-inverse: #ffffff; /* Figma: bg/card(짙은 면 위 글자) */
+  /* 비활성 글자. V12에 비활성 색이 없어 가장 가까운 text/muted를 쓴다(정해 주셔야 할 것). */
+  --color-ink-disabled: #9b999e;
 
   /* 강조 */
-  --color-accent: #3b63c9; /* Figma: brand/primary */
-  --color-accent-pressed: #1957c2;
-  --color-accent-soft: #eaf0fb; /* Figma: brand/subtle */
+  --color-lime: #f0fca0; /* Figma: accent/main(오늘 열, 기금 강조 막대, 인증한 사람) */
+  --color-sage: #cfe0d6; /* Figma: accent/subtle(오늘 인증 카드, 진행 중·방장·승인 배지, 1위, 안내 Alert) */
 
   /* 테두리 */
-  --color-line: #e8eaee; /* Figma: border/card. 카드 테두리, 구분선 */
-  --color-line-strong: #808a96;
+  --color-line: #ecebef; /* Figma: border/card(구분선, 레일 버튼 테두리) */
+  --color-line-strong: #6f6e74; /* Figma: text/secondary(입력 칸 테두리, 사진 올리기 점선) */
 
-  /* 상태: 연한 배경(Figma: status/*-bg) */
-  --color-success-soft: #eaf5ee; /* Figma: status/done-bg */
-  --color-danger-soft: #fbecec; /* Figma: status/missed-bg */
-  --color-warning-soft: #fbf1e6; /* Figma: status/rejected-bg */
-  --color-exempt-soft: #f1f2f4; /* Figma: status/exempt-bg */
+  /* 상태(칸·배지·알림). 바탕 + 기호·글자 */
+  --color-done-soft: #efefef; /* Figma: cell/done-bg(인증 칸, 인증·면제·대상 아님·정리 기간·종료·대기·취소 배지) */
+  --color-done: #545454; /* Figma: cell/done-icon */
+  --color-danger-soft: #f6e1dc; /* Figma: cell/missed-bg(미인증 칸·배지, 상한, 오류 Alert) */
+  --color-danger: #b5533f; /* Figma: cell/missed-icon(미인증 기호·글자, 오류 테두리·문장, 위험 버튼) */
+  --color-warning-soft: #f7ebd6; /* Figma: cell/rejected-bg(반려 칸·배지, 반려 Alert) */
+  --color-warning: #9a6a1f; /* Figma: cell/rejected-icon */
+  --color-cell-future: #f7f7f7; /* Figma: cell/future(오지 않은 날, 이니셜 동그라미, 사진 창 닫기 버튼) */
 
-  /* 상태: 칸의 기호와 사진 점(Figma: status/*-icon). 글자가 아닌 기호에만 쓴다 */
-  --color-success-icon: #3f8f5a; /* Figma: status/done-icon */
-  --color-danger-icon: #c84b4b; /* Figma: status/missed-icon */
-  --color-warning-icon: #c07a2c; /* Figma: status/rejected-icon */
-  --color-exempt-icon: #8a8f98; /* Figma: status/exempt-icon */
-
-  /*
-   * 상태: 배지와 글자(Figma v3: status/*-text). status/*-icon은 12px 글자로는 연한 배경과의 대비가
-   * 4.5:1에 못 미쳐서(2.9~4.0:1) 글자에는 이 짙은 값을 쓴다(새 배경 위 4.6~6.4:1). 사장님 확정("B").
-   * exempt는 회색 계열 배지 글자(면제, 대상 아님, 대기, 구성원, 시작 전, 정리 기간, 종료, 취소)에 쓴다.
-   */
-  --color-success: #0e7c3f;
-  --color-danger: #d22030;
-  --color-danger-pressed: #b01825;
-  --color-warning: #b84a00;
-  --color-exempt: #4e5968;
-
-  /* 현황판 칸과 차트 */
-  --color-cell-future: #f7f8fa; /* Figma: cell/future(오지 않은 날, 테두리 없음) */
-  --color-chart: #d9dde3; /* Figma: chart/neutral(미니 차트의 회색, 고리 바탕) */
-  --color-chart-track: #eef0f3; /* Figma: chart/bar-track(순위 막대 바탕) */
-
-  /* 글꼴: index.html에서 Google Fonts로 불러온다(400, 500, 700) */
+  /* 글꼴: index.html에서 Google Fonts로 불러온다(300, 400, 500, 700) */
   --font-sans: "Noto Sans KR", ui-sans-serif, system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 
   /* 글자 크기. text-lg(18/28), text-base(16/24), text-sm(14/20), text-xs(12/16)는 Tailwind 기본값과 같다 */
-  --text-display: 40px;
-  --text-display--line-height: 48px;
-  --text-display--letter-spacing: -0.5px;
-  --text-number: 28px;
+  --text-display: 44px; /* Figma: v9/Display 44 Bold(현황판 제목) */
+  --text-display--line-height: 52px;
+  --text-display--letter-spacing: -1px;
+  --text-number-xl: 56px; /* Figma: v4/Number 56 Light */
+  --text-number-xl--line-height: 60px;
+  --text-number-xl--letter-spacing: -1.5px;
+  --text-number-lg: 44px; /* Figma: v4/Number 44 Light */
+  --text-number-lg--line-height: 48px;
+  --text-number-lg--letter-spacing: -1px;
+  --text-number: 28px; /* TodayHero 숫자(28 Light) */
   --text-number--line-height: 36px;
   --text-number--letter-spacing: -0.3px;
+  --text-unit-lg: 22px; /* Figma: v8/Unit 22 Regular */
+  --text-unit-lg--line-height: 28px;
+  --text-unit-lg--letter-spacing: -0.2px;
+  --text-unit: 18px; /* Figma: v8/Unit 18 Regular */
+  --text-unit--line-height: 24px;
+  --text-unit--letter-spacing: -0.2px;
+  --text-card-title: 18px; /* Figma: v4/Title 18 Medium(카드 제목) */
+  --text-card-title--line-height: 28px;
+  --text-card-title--letter-spacing: -0.2px;
   --text-code: 28px;
   --text-code--line-height: 36px;
   --text-code--letter-spacing: 4px;
-  --text-title: 22px;
+  --text-title: 22px; /* Figma: Title/22 Bold */
   --text-title--line-height: 30px;
   --text-title--letter-spacing: -0.2px;
 
-  /*
-   * 그림자. 카드와 창(확인 창, 사진 크게 보기)은 그림자 없이 테두리(line)나 뒤 막으로만 구분한다(Figma v3).
-   * 남은 그림자는 PC 큰 판과 현황판 위쪽 줄의 알약 두 개뿐이다.
-   */
-  --shadow-panel: 0 24px 64px rgb(76 62 150 / 0.16); /* Figma: Shadow/Panel(PC 큰 판) */
-  --shadow-pill: 0 6px 20px rgb(76 62 150 / 0.08); /* Figma: Shadow/Card(위쪽 줄의 알약 두 개) */
+  /* 둥글기 */
+  --radius-card: 28px; /* Figma: v4/radius/card */
+  --radius-window: 32px; /* Figma: v8/radius/window */
 }
 
 @layer base {
@@ -93,8 +85,8 @@
     @apply bg-page font-sans text-ink antialiased;
   }
 
-  /* 키보드 포커스 표시: 2px 강조 파랑 */
+  /* 키보드 포커스 표시: 2px 짙은 선(neutral/dark). V12에 포커스 색이 따로 없어 입력 칸 포커스와 같은 색을 쓴다. */
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-accent;
+    @apply outline-2 outline-offset-2 outline-ink;
   }
 }

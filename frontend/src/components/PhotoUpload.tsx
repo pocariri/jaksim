@@ -1,8 +1,8 @@
-// Figma v3/PhotoUpload(30:667). 오늘 인증 화면의 "오늘 인증" 카드(카드 공통 CARD).
+// Figma v3/PhotoUpload(30:667)를 V12 색으로(76:8942 인증 전, 76:9082 인증한 뒤, 76:9214 반려됨). 오늘 인증 화면의 "오늘 인증" 카드(카드 공통 CARD).
 // State
 // - Empty(올리기 전, canUpload): 안내 + "사진 올리기" 버튼(실제 input type=file에 이름표를 연결)
 // - Uploading(올리는 중): 사진 자리에 32px 돌림 기호 + "올리는 중…", 버튼은 처리 중.
-//   "올리는 중…"은 bg/neutral 위라 보조 글자색(3.9:1)이 모자라서 회색 짙은 글자(exempt, 5.8:1)를 쓴다.
+//   "올리는 중…"은 neutral/bar 위라 보조 글자색(text/secondary, 4.3:1)이 모자라서 #545454(text/secondary-on-subtle)를 쓴다.
 // - Done(올린 뒤): 내 사진 + "오후 2:31에 올렸어요". 다시 올릴 수 없다
 // - Rejected(오늘 인증이 반려됐고 다시 올릴 수 있음: rejectedToday가 있고 canUpload): "반려" 배지 + 반려 안내(Alert Warning)
 //   + "다시 올리기" 버튼. 다시 올리는 흐름(줄이기, 올리는 중, 오류)은 Empty와 같다.
@@ -122,7 +122,7 @@ export function PhotoUpload({ groupId, date, my, canUpload, rejectedToday }: Pho
           className="h-54 rounded-xl"
         />
         <p className="flex items-center gap-1 text-sm font-medium text-ink-sub">
-          <Icon name="check" size={16} className="text-success-icon" />
+          <Icon name="check" size={16} />
           {time ? `${time}에 올렸어요` : '올렸어요'}
         </p>
         {errorAlert}
@@ -134,7 +134,7 @@ export function PhotoUpload({ groupId, date, my, canUpload, rejectedToday }: Pho
         {uploading ? (
           <div className="flex h-54 w-full flex-col items-center justify-center gap-2 rounded-xl bg-neutral">
             <Spinner size={32} className="text-ink-sub" />
-            <p className="text-sm font-medium text-exempt">올리는 중…</p>
+            <p className="text-sm font-medium text-ink-on-subtle">올리는 중…</p>
           </div>
         ) : rejected ? (
           <>
@@ -150,7 +150,7 @@ export function PhotoUpload({ groupId, date, my, canUpload, rejectedToday }: Pho
           <>
             {exempt && <Alert tone="info">{EXEMPT_NOTICE}</Alert>}
             <div className="flex w-full flex-col items-center gap-2 rounded-2xl border border-dashed border-line-strong bg-page px-4 py-8 text-center">
-              <Icon name="camera" size={32} className="text-accent" />
+              <Icon name="camera" size={32} className="text-ink" />
               <p className="text-base font-medium text-ink">오늘 인증 사진을 올려 주세요</p>
               <p id={hintId} className="text-xs text-ink-sub">
                 JPEG · PNG · WebP, 10MB 이하
@@ -175,8 +175,8 @@ export function PhotoUpload({ groupId, date, my, canUpload, rejectedToday }: Pho
           <label
             htmlFor={inputId}
             aria-busy={uploading || undefined}
-            className={`inline-flex h-13 w-full items-center justify-center gap-2 rounded-full bg-accent px-6 text-base font-bold whitespace-nowrap text-ink-inverse peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent ${
-              uploading ? 'cursor-progress' : 'cursor-pointer active:bg-accent-pressed'
+            className={`inline-flex h-13 w-full items-center justify-center gap-2 rounded-full bg-ink px-6 text-base font-bold whitespace-nowrap text-ink-inverse peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink ${
+              uploading ? 'cursor-progress' : 'cursor-pointer'
             }`}
           >
             {uploading ? (
@@ -202,7 +202,7 @@ export function PhotoUpload({ groupId, date, my, canUpload, rejectedToday }: Pho
   return (
     <section aria-labelledby={`${inputId}-title`} className={CARD}>
       <div className="flex items-center justify-between gap-2">
-        <h2 id={`${inputId}-title`} ref={titleRef} tabIndex={-1} className="rounded-lg text-lg font-bold text-ink">
+        <h2 id={`${inputId}-title`} ref={titleRef} tabIndex={-1} className="rounded-lg text-card-title font-medium text-ink">
           오늘 인증
         </h2>
         {badgeStatus && <DayStatusBadge status={badgeStatus} />}

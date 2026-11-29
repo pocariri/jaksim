@@ -1,11 +1,12 @@
-// Figma v3/Button(30:292). Type 4가지 × Size 2가지, 비활성, 처리 중.
-// 위험(Danger) 버튼은 v3/Dialog의 확인 버튼 색(button/danger, #d22030 = danger)을 쓴다.
-// Pressed는 :active로 나타낸다. 알약 모양(rounded-full).
+// Figma v3/Button(30:292)을 V12 색으로. Type 4가지 × Size 2가지, 비활성, 처리 중. 높이와 알약 모양은 v3 그대로.
+// 주 버튼: neutral/dark + 흰 글자. 보조: neutral/bar + 짙은 글자. 위험: cell/missed-icon + 흰 글자(반려 확인).
+// 글자 버튼: 짙은 Bold 글자. 테두리(outline)는 사진 크게 보기의 "반려"(v7/PhotoViewer: 흰 면 + 1.5px 짙은 테두리, 높이 44px).
+// V12에는 눌림(Pressed)·비활성(Disabled) 색이 따로 없다. 눌림은 색을 바꾸지 않고, 비활성은 neutral/bar + text/muted로 둔다.
 import type { ButtonHTMLAttributes, MouseEvent, ReactNode, Ref } from 'react'
 import { Spinner } from './Spinner'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'text'
-export type ButtonSize = 'large' | 'small'
+export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'text' | 'outline'
+export type ButtonSize = 'large' | 'medium' | 'small'
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant
@@ -21,30 +22,27 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const SIZE: Record<ButtonSize, string> = {
   large: 'h-13 text-base font-bold',
+  medium: 'h-11 text-sm font-bold',
   small: 'h-9 text-sm font-bold',
 }
 
-// 채움 버튼은 좌우 여백이 Large 24px, Small 16px. 글자 버튼은 Large 16px, Small 12px.
+// 채움 버튼은 좌우 여백이 Large 24px, Medium·Small 16px. 글자 버튼은 Large 16px, Small 12px.
+const FILLED_PADDING = { large: 'px-6', medium: 'px-4', small: 'px-4' }
 const PADDING: Record<ButtonVariant, Record<ButtonSize, string>> = {
-  primary: { large: 'px-6', small: 'px-4' },
-  secondary: { large: 'px-6', small: 'px-4' },
-  danger: { large: 'px-6', small: 'px-4' },
-  text: { large: 'px-4', small: 'px-3' },
+  primary: FILLED_PADDING,
+  secondary: FILLED_PADDING,
+  danger: FILLED_PADDING,
+  outline: FILLED_PADDING,
+  text: { large: 'px-4', medium: 'px-3', small: 'px-3' },
 }
 
-// 누를 수 있을 때(기본, 눌림)와 처리 중의 색
+// 누를 수 있을 때와 처리 중의 색
 const ENABLED: Record<ButtonVariant, string> = {
-  primary: 'bg-accent text-ink-inverse',
+  primary: 'bg-ink text-ink-inverse',
   secondary: 'bg-neutral text-ink',
   danger: 'bg-danger text-ink-inverse',
-  text: 'bg-transparent text-accent',
-}
-
-const PRESSED: Record<ButtonVariant, string> = {
-  primary: 'active:bg-accent-pressed',
-  secondary: 'active:bg-neutral-pressed',
-  danger: 'active:bg-danger-pressed',
-  text: 'active:bg-accent-soft',
+  text: 'bg-transparent text-ink',
+  outline: 'border-[1.5px] border-ink bg-surface text-ink',
 }
 
 const DISABLED: Record<ButtonVariant, string> = {
@@ -52,6 +50,7 @@ const DISABLED: Record<ButtonVariant, string> = {
   secondary: 'bg-neutral text-ink-disabled',
   danger: 'bg-neutral text-ink-disabled',
   text: 'bg-transparent text-ink-disabled',
+  outline: 'border-[1.5px] border-neutral bg-surface text-ink-disabled',
 }
 
 export function Button({
@@ -71,7 +70,7 @@ export function Button({
     ? `${DISABLED[variant]} cursor-not-allowed`
     : loading
       ? `${ENABLED[variant]} cursor-progress`
-      : `${ENABLED[variant]} ${PRESSED[variant]} cursor-pointer`
+      : `${ENABLED[variant]} cursor-pointer`
   const iconSize = size === 'large' ? 'size-5' : 'size-4'
 
   // 처리 중에는 disabled 대신 aria-disabled를 써서 포커스를 잃지 않게 한다.

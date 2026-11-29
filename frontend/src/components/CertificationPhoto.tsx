@@ -11,26 +11,37 @@ interface CertificationPhotoProps {
   className?: string
   /** cover: 자리를 채우게 자른다(기본). contain: 사진 비율을 지키고 전체를 보여 준다(사진 크게 보기). */
   fit?: 'cover' | 'contain'
+  /** 사진 자리 바탕(기본 neutral/bar. 사진 크게 보기는 cell/future) */
+  placeholderClassName?: string
+  /** 사진 자리 기호 크기(기본 32px. 사진 크게 보기는 24px) */
+  iconSize?: 24 | 32
 }
 
-export function CertificationPhoto({ src, alt, className = '', fit = 'cover' }: CertificationPhotoProps) {
+export function CertificationPhoto({
+  src,
+  alt,
+  className = '',
+  fit = 'cover',
+  placeholderClassName = 'bg-neutral',
+  iconSize = 32,
+}: CertificationPhotoProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const failed = failedSrc === src
 
   return (
-    <div className={`relative flex w-full items-center justify-center overflow-hidden bg-neutral ${className}`}>
+    <div className={`relative flex w-full items-center justify-center overflow-hidden ${placeholderClassName} ${className}`}>
       {failed ? (
         <span className="flex flex-col items-center gap-1 px-2 text-center text-ink-sub">
-          <Icon name="image" size={32} />
-          {/* bg/neutral 위라 보조 글자색은 3.9:1로 모자라서 회색 짙은 글자(exempt, 5.8:1)를 쓴다(PhotoUpload의 "올리는 중…"과 같다). */}
-          <span className="text-xs text-exempt">
+          <Icon name="image" size={iconSize} />
+          {/* neutral/bar 위라 보조 글자색(text/secondary)은 4.3:1로 모자라서 #545454(text/secondary-on-subtle)를 쓴다. */}
+          <span className="text-xs text-ink-on-subtle">
             <span className="sr-only">{alt}: </span>
             사진을 불러오지 못했어요
           </span>
         </span>
       ) : (
         <>
-          <Icon name="image" size={32} className="absolute text-ink-mute" />
+          <Icon name="image" size={iconSize} className="absolute text-ink-sub" />
           <img
             src={src}
             alt={alt}

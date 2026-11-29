@@ -1,6 +1,6 @@
-// Figma v3/GroupListItem(30:562). 카드 전체가 그 그룹의 폰 화면(/g/:groupId)으로 가는 링크다.
-// 진행 단계 배지 + 내 역할 배지, 목표, 기간(startDate ~ endDate), 인원(memberCount).
-// 카드: 흰 바탕 + 1px 테두리(그림자 없음), 둥글기 16px, 안쪽 20px, 항목 간격 12px.
+// Figma v3/GroupListItem(30:562)을 V12로(75:7582). 카드 전체가 그 그룹의 폰 화면(/g/:groupId)으로 가는 링크다.
+// 진행 단계 배지 + 내 역할 배지, 목표(18 Medium), 기간(startDate ~ endDate), 인원(memberCount)(14 Regular 보조 글자).
+// 카드: 흰 바탕, 테두리·그림자 없음, 둥글기 28px, 안쪽 폰 20px · PC 28px, 항목 간격 12px.
 import { Link } from 'react-router'
 import type { GroupSummary } from '../api/types'
 import { formatPeriod } from '../lib/format'
@@ -11,13 +11,13 @@ export function GroupListItem({ group }: { group: GroupSummary }) {
   return (
     <Link
       to={`/g/${group.id}`}
-      className="flex w-full flex-col gap-3 rounded-2xl border border-line bg-surface p-5"
+      className="flex w-full flex-col gap-3 rounded-card bg-surface p-5 md:p-7"
     >
       <span className="flex items-center gap-2">
         <PhaseBadge phase={group.phase} />
         <RoleBadge role={group.myRole} />
       </span>
-      <span className="text-lg font-bold break-words text-ink">{group.goal}</span>
+      <span className="text-card-title font-medium break-words text-ink">{group.goal}</span>
       <span className="flex items-center gap-3 text-sm text-ink-sub">
         <span className="flex shrink-0 items-center gap-1 whitespace-nowrap">
           <Icon name="calendar" size={16} />

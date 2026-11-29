@@ -11,7 +11,7 @@ import { CARD } from './cardStyle'
 export function RejectionList({ rejections }: { rejections: Rejection[] }) {
   return (
     <section aria-labelledby="rejection-list-title" className={CARD}>
-      <h2 id="rejection-list-title" className="text-lg font-bold text-ink">
+      <h2 id="rejection-list-title" className="text-card-title font-medium text-ink">
         반려된 인증
       </h2>
       <Alert tone="warning">

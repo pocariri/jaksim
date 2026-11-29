@@ -1,4 +1,4 @@
-// 로그아웃. 폰 머리말(AppHeader)과 PC 사이드바(Sidebar)가 함께 쓴다.
+// 로그아웃. 폰 위쪽 줄(AppHeader)과 PC 레일(Rail)이 함께 쓴다.
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { logout } from '../api/auth'

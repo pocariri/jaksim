@@ -1,6 +1,6 @@
-// Figma v3/TodayHero(30:1288). 오늘 인증 화면 맨 위 "오늘" 영역. 본문 폭의 흰 카드(1px 테두리, 그림자 없음, 둥글기 16px).
-// 안쪽 16px, 항목 간격 16px. 위에 날짜 줄(14 Medium, 보조 글자색)과 목표(22 Bold, 화면의 h1), 가운데 1px 구분선,
-// 아래에 두 숫자(28 Bold, 강조 파랑)를 반씩: 내 누적 벌금(Today.myTotalFine), 오늘 인증한 사람 수 / 전체.
+// Figma v3/TodayHero(30:1288)를 V12로(76:8942 폰, 76:8286 PC). 오늘 인증 화면 맨 위 "오늘" 영역. 흰 카드(테두리·그림자 없음, 둥글기 28px).
+// 안쪽 폰 16px · PC 28px, 항목 간격 16px. 위에 날짜 줄(14 Medium, 보조 글자색)과 목표(22 Bold, 화면의 h1), 가운데 1px 구분선(border/card),
+// 아래에 두 숫자(28 Light, 짙은 글자)를 반씩: 내 누적 벌금(Today.myTotalFine), 오늘 인증한 사람 수 / 전체.
 // 벌금 숫자 아래 규칙 줄(12px): "하루 1,000원 · 상한 5,000원"(상한이 없으면 "상한 없음"). 상한에 닿으면 그 앞에 "상한 도달" 배지.
 // 그룹 정보를 아직 못 받았거나 받지 못하면 규칙 줄 없이 보인다.
 import { Fragment } from 'react'
@@ -29,7 +29,7 @@ interface TodayHeroProps {
 
 export function TodayHero({ date, goal, myTotalFine, certifiedCount, totalCount, fineRule }: TodayHeroProps) {
   return (
-    <div className="flex w-full flex-col gap-4 rounded-2xl border border-line bg-surface p-4">
+    <div className="flex w-full flex-col gap-4 rounded-card bg-surface p-4 md:p-7">
       <div className="flex flex-col gap-1">
         <p className="text-sm font-medium text-ink-sub">오늘의 목표 · {formatKoreanDate(date)}</p>
         <h1 className="text-title font-bold break-words text-ink">{goal}</h1>
@@ -39,7 +39,7 @@ export function TodayHero({ date, goal, myTotalFine, certifiedCount, totalCount,
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <dt className="text-sm font-medium text-ink-sub">내 누적 벌금</dt>
           {/* 큰 금액이 좁은 폭(320px)에서 숫자 중간("9,999,00 / 0원")이 아니라 쉼표 뒤나 "원" 앞에서 줄을 바꾸게 한다. */}
-          <dd className="text-number font-bold [overflow-wrap:anywhere] text-accent">
+          <dd className="text-number font-light [overflow-wrap:anywhere] text-ink">
             {formatWon(myTotalFine)
               .split(',')
               .map((part, index) => (
@@ -74,7 +74,7 @@ export function TodayHero({ date, goal, myTotalFine, certifiedCount, totalCount,
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <dt className="text-sm font-medium text-ink-sub">오늘 인증</dt>
-          <dd className="text-number font-bold whitespace-nowrap text-accent">
+          <dd className="text-number font-light whitespace-nowrap text-ink">
             <span aria-hidden="true">
               {certifiedCount} / {totalCount}명
             </span>

@@ -96,7 +96,7 @@ export default function GroupsPage() {
 
       {groups.isPending && (
         <p role="status" className="flex items-center justify-center gap-2 py-8 text-sm text-ink-sub">
-          <Spinner size={20} className="text-accent" />
+          <Spinner size={20} className="text-ink" />
           그룹을 불러오는 중
         </p>
       )}
@@ -214,7 +214,7 @@ function CreateGroupForm({
 
   return (
     <form noValidate onSubmit={handleSubmit} aria-labelledby="create-group-title" className={CARD}>
-      <h2 id="create-group-title" className="text-lg font-bold text-ink">
+      <h2 id="create-group-title" className="text-card-title font-medium text-ink">
         그룹 만들기
       </h2>
       <Input
@@ -320,7 +320,7 @@ function CreatedCard({ group }: { group: GroupDetail }) {
           id="created-group-title"
           ref={titleRef}
           tabIndex={-1}
-          className="rounded-lg text-lg font-bold text-ink"
+          className="rounded-lg text-card-title font-medium text-ink"
         >
           그룹을 만들었어요
         </h2>
@@ -332,7 +332,7 @@ function CreatedCard({ group }: { group: GroupDetail }) {
       <p className="text-sm break-words text-ink-sub">{summary}</p>
       <Link
         to={`/g/${group.id}`}
-        className="inline-flex h-13 w-full items-center justify-center rounded-full bg-accent px-6 text-base font-bold text-ink-inverse active:bg-accent-pressed"
+        className="inline-flex h-13 w-full items-center justify-center rounded-full bg-ink px-6 text-base font-bold text-ink-inverse"
       >
         그룹으로 가기
       </Link>
@@ -370,7 +370,7 @@ function JoinCard({ onJoined }: { onJoined: (group: GroupDetail) => void }) {
 
   return (
     <form noValidate onSubmit={handleSubmit} aria-labelledby="join-group-title" className={CARD}>
-      <h2 id="join-group-title" className="text-lg font-bold text-ink">
+      <h2 id="join-group-title" className="text-card-title font-medium text-ink">
         초대 코드로 참여
       </h2>
       {mutation.isError && <Alert key={mutation.submittedAt}>{mutation.error.message}</Alert>}

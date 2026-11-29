@@ -7,7 +7,7 @@ export default function NotFoundPage() {
       <p className="text-sm text-ink-sub">주소가 바뀌었거나 없는 페이지예요.</p>
       <Link
         to="/groups"
-        className="inline-flex h-13 items-center rounded-full bg-accent px-6 text-base font-bold text-ink-inverse active:bg-accent-pressed"
+        className="inline-flex h-13 items-center rounded-full bg-ink px-6 text-base font-bold text-ink-inverse"
       >
         내 그룹으로 가기
       </Link>

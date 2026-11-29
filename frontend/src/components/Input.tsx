@@ -1,6 +1,7 @@
-// Figma v3/Input(30:389). 이름표 + 입력 칸 + 도움말/오류 문장.
+// Figma v3/Input(30:389)을 V12 색으로. 이름표 + 입력 칸 + 도움말/오류 문장.
 // Type: Text(글자·비밀번호·초대 코드), Date(input type=date), Won(숫자, 오른쪽 정렬 + "원").
-// State: Default(자리 표시 글자) / Filled / Focus(파랑 2px 테두리) / Error(빨강 2px 테두리 + 기호 + 오류 문장) / Disabled.
+// State: Default(테두리 text/secondary 1px, 자리 표시 글자 text/secondary) / Filled / Focus(neutral/dark 2px 테두리)
+// / Error(cell/missed-icon 2px 테두리 + 기호 + 오류 문장) / Disabled(V12에 없어 bg/page + border/card로 둔다).
 // 2px 테두리는 1px 테두리 + 안쪽 1px 링으로 그려 포커스·오류 때 내용이 밀리지 않게 한다.
 // 오류가 있으면 도움말 자리에 오류 문장을 보여 주고 aria-invalid, aria-describedby로 입력 칸과 잇는다.
 import { useId, type InputHTMLAttributes, type Ref } from 'react'
@@ -46,16 +47,15 @@ export function Input({
   const hasError = Boolean(error) && !disabled
   const message = hasError ? error : helper
 
-  // Figma v3/Input: 비활성은 bg/page + border/card, 오류 테두리는 status/missed-icon(테두리라 기호 색). 오류 문장은 짙은 danger.
   const field = disabled
     ? 'border-line bg-page text-ink-disabled'
     : hasError
-      ? 'border-danger-icon bg-surface text-ink ring-1 ring-inset ring-danger-icon focus-within:border-accent focus-within:ring-accent'
-      : 'border-line-strong bg-surface text-ink focus-within:border-accent focus-within:ring-1 focus-within:ring-inset focus-within:ring-accent'
+      ? 'border-danger bg-surface text-ink ring-1 ring-inset ring-danger focus-within:border-ink focus-within:ring-ink'
+      : 'border-line-strong bg-surface text-ink focus-within:border-ink focus-within:ring-1 focus-within:ring-inset focus-within:ring-ink'
 
   // 칸 테두리가 포커스를 보여 주므로 입력 요소 자체의 윤곽선은 끈다.
   const inputBase =
-    'h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-mute focus-visible:outline-none disabled:cursor-not-allowed disabled:placeholder:text-ink-disabled'
+    'h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-sub focus-visible:outline-none disabled:cursor-not-allowed disabled:placeholder:text-ink-disabled'
 
   let control
   if (type === 'won') {
@@ -93,7 +93,7 @@ export function Input({
           disabled={disabled}
           aria-invalid={hasError || undefined}
           aria-describedby={message ? messageId : undefined}
-          className={`${inputBase} pr-7 ${value === '' && !disabled ? 'text-ink-mute' : ''} [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-4 [&::-webkit-calendar-picker-indicator]:m-0 [&::-webkit-calendar-picker-indicator]:size-5 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:p-0 [&::-webkit-calendar-picker-indicator]:opacity-0`}
+          className={`${inputBase} pr-7 ${value === '' && !disabled ? 'text-ink-sub' : ''} [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-4 [&::-webkit-calendar-picker-indicator]:m-0 [&::-webkit-calendar-picker-indicator]:size-5 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:p-0 [&::-webkit-calendar-picker-indicator]:opacity-0`}
           {...rest}
         />
         {/* Firefox는 달력 단추를 숨길 수 없어 자기 단추를 그대로 보여 주므로, 기호가 둘이 되지 않게 이 기호를 뺀다. */}
@@ -138,14 +138,14 @@ export function Input({
         <p id={messageId} className="flex items-start gap-1 text-xs">
           {hasError ? (
             <>
-              <Icon name="alert" size={16} className="text-danger-icon" />
+              <Icon name="alert" size={16} className="text-danger" />
               <span className="min-w-0 flex-1 text-danger">
                 <span className="sr-only">오류: </span>
                 {error}
               </span>
             </>
           ) : (
-            <span className={`min-w-0 flex-1 ${disabled ? 'text-ink-disabled' : 'text-ink-mute'}`}>
+            <span className={`min-w-0 flex-1 ${disabled ? 'text-ink-disabled' : 'text-ink-sub'}`}>
               {helper}
             </span>
           )}

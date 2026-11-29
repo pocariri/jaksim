@@ -81,7 +81,7 @@ export function ExemptionSection({ groupId, today, phase, myMembershipId, myRole
         list={
           exemptions.isPending ? (
             <p role="status" className="flex items-center gap-2 text-sm text-ink-sub">
-              <Spinner size={16} className="text-accent" />
+              <Spinner size={16} className="text-ink" />
               면제 신청을 불러오는 중
             </p>
           ) : exemptions.isError && exemptions.data === undefined ? (
@@ -158,7 +158,7 @@ function ExemptionCard({
   return (
     <section aria-labelledby={titleId} className={CARD}>
       <div className="flex flex-col gap-1">
-        <h2 id={titleId} className="text-lg font-bold text-ink">
+        <h2 id={titleId} className="text-card-title font-medium text-ink">
           사정 면제
         </h2>
         {description && <p className="text-sm text-ink-sub">{description}</p>}
@@ -384,7 +384,7 @@ function PendingList({ groupId, pending }: { groupId: number; pending: Exemption
       }}
     >
       <div className="flex items-center gap-2">
-        <h2 id={titleId} ref={titleRef} tabIndex={-1} className="min-w-0 flex-1 rounded-lg text-lg font-bold text-ink">
+        <h2 id={titleId} ref={titleRef} tabIndex={-1} className="min-w-0 flex-1 rounded-lg text-card-title font-medium text-ink">
           면제 대기 목록
         </h2>
         <RoleBadge role="OWNER" />

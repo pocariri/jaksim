@@ -81,7 +81,7 @@ export function TodayFeed({ groupId, friends, date }: TodayFeedProps) {
   return (
     <section aria-labelledby="today-feed-title" className="flex w-full flex-col gap-3">
       <div className="flex items-center gap-2">
-        <h2 id="today-feed-title" className="min-w-0 flex-1 text-lg font-bold text-ink">
+        <h2 id="today-feed-title" className="min-w-0 flex-1 text-card-title font-medium text-ink">
           친구들의 오늘 사진
         </h2>
         {friends.length > 0 && (

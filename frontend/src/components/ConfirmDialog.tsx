@@ -1,7 +1,8 @@
 // Figma v3/Dialog(30:519), 화면 34:5117(반려 확인 창), 34:5784(면제 승인), 34:6077(면제 거절).
-// 제목 + 설명 + (오류 Alert) + 버튼 둘(취소 / 확인, 반반). 폭 320px, 안쪽 24px, 둥글기 16px, 흰 바탕, 그림자 없음, 뒤에 bg/scrim 막.
+// V12(75:7772 반려 확인 창, 76:9962 면제 승인, 76:10150 면제 거절): 제목(18 Medium) + 설명(16 Regular 보조 글자) + (오류 Alert)
+// + 버튼 둘(취소 보조 / 확인, 반반). 폭 320px, 안쪽 24px, 둥글기 16px, 흰 바탕, 그림자 없음, 뒤에 neutral/dark 50% 막.
 // 막은 화면 전체(z-50)를 덮으므로 폰의 아래 탭 줄(z-40)이 창의 버튼을 가리지 않는다.
-// Tone: Default(파랑 확인) / Danger(빨강 확인: 인증 반려). 빨강 위험 버튼은 이 창에서만 쓴다(design.md "정한 것").
+// Tone: Default(짙은 주 버튼 확인) / Danger(cell/missed-icon 위험 버튼: 인증 반려). 위험 버튼은 이 창에서만 쓴다.
 //
 // 접근성
 // - role="alertdialog", aria-modal, 제목(aria-labelledby)과 설명(aria-describedby)을 잇는다.
@@ -86,7 +87,7 @@ export function ConfirmDialog({
         className="flex max-h-full w-full max-w-80 flex-col gap-5 overflow-y-auto rounded-2xl bg-surface p-6"
       >
         <div className="flex flex-col gap-2">
-          <h2 id={`${id}-title`} className="text-lg font-bold break-words text-ink">
+          <h2 id={`${id}-title`} className="text-card-title font-medium break-words text-ink">
             {title}
           </h2>
           <div id={`${id}-description`} className="text-base break-words text-ink-sub">

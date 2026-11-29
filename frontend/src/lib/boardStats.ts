@@ -40,6 +40,27 @@ export function dailyFineTotals(board: Board): { date: DateString; amount: numbe
   return datesUntilToday(board).map((date) => ({ date, amount: byDate.get(date) ?? 0 }))
 }
 
+/**
+ * 모인 기금 차트의 강조 막대: 가장 최근 정산일. 정산은 그날이 지난 자정에 하므로 오늘보다 앞선 날 가운데 가장 늦은 날이다.
+ * (오늘은 아직 정산 전이라 값이 없다.) 기간이 끝났으면 마지막 날. 지난 날이 없으면(첫날·시작 전) null.
+ */
+export function latestSettledDate(board: Board): DateString | null {
+  const settled = board.dates.filter((date) => date < board.today)
+  return settled.length > 0 ? settled[settled.length - 1] : null
+}
+
+/** 사유별 정산 건수(취소된 것은 뺀다). 모인 기금 카드 아래의 "미인증 n건", "반려 n건" 칩. */
+export function ledgerReasonCounts(board: Board): { missed: number; rejected: number } {
+  let missed = 0
+  let rejected = 0
+  for (const entry of board.ledger) {
+    if (entry.cancelled) continue
+    if (entry.reason === 'MISSED') missed += 1
+    else if (entry.reason === 'REJECTED') rejected += 1
+  }
+  return { missed, rejected }
+}
+
 /** 취소되지 않은 정산 건수 */
 export function activeLedgerCount(board: Board): number {
   return board.ledger.filter((entry) => !entry.cancelled).length

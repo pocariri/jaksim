@@ -1,6 +1,7 @@
-// Figma v3/TabBar(30:1348). 폰 폭(md 미만)에서 그룹 안 화면(오늘 인증, 현황판)의 아래쪽 고정 탭 줄.
-// 높이 64px(위 1px 테두리 포함, Figma처럼), 흰 바탕, 안쪽 8px. 탭 3개(현황판, 오늘 인증, 내 그룹)는 같은 폭, 아이콘 24px + 글자 12px.
-// 지금 화면의 탭은 aria-current="page"(NavLink가 단다), 파란 아이콘과 굵은 파란 글자로 표시한다.
+// Figma v12/TabBar(74:789). 폰 폭(md 미만)에서 그룹 안 화면(오늘 인증, 현황판)의 아래쪽 고정 탭 줄.
+// 높이 64px(위 1px 테두리 포함), 흰 바탕, 위 테두리 border/card, 안쪽 8px. 탭 3개(현황판, 오늘 인증, 내 그룹)는 같은 폭,
+// 아이콘 24px + 글자 12px. 지금 화면의 탭은 탭 영역 전체가 짙은 알약(neutral/dark) + 흰 아이콘·Bold 글자,
+// 꺼진 탭은 text/secondary 아이콘·Medium 글자. aria-current="page"(NavLink가 단다)로도 알린다.
 // 아이폰의 아래 안전 영역만큼 아래 여백을 더한다(index.html의 viewport-fit=cover). 본문은 RequireAuth가 그만큼 띄운다.
 // 내 그룹 화면(/groups)에는 탭 줄이 없다(RequireAuth가 그룹 화면에서만 그린다).
 import { NavLink } from 'react-router'
@@ -28,8 +29,8 @@ function Tab({ to, icon, label }: { to: string; icon: 'grid' | 'camera' | 'users
         to={to}
         end
         className={({ isActive }) =>
-          `flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg text-xs whitespace-nowrap ${
-            isActive ? 'font-bold text-accent' : 'font-medium text-ink-sub'
+          `flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-full text-xs whitespace-nowrap ${
+            isActive ? 'bg-ink font-bold text-ink-inverse' : 'font-medium text-ink-sub'
           }`
         }
       >

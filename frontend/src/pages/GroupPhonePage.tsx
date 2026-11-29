@@ -75,7 +75,7 @@ export default function GroupPhonePage() {
     return (
       <div className={SIMPLE}>
         <p role="status" className="flex items-center justify-center gap-2 py-8 text-sm text-ink-sub">
-          <Spinner size={20} className="text-accent" />
+          <Spinner size={20} className="text-ink" />
           오늘 화면을 불러오는 중
         </p>
       </div>
@@ -189,7 +189,7 @@ function NoAccess({ title, description }: { title: string; description: string }
           action={
             <Link
               to="/groups"
-              className="inline-flex h-9 items-center justify-center rounded-full bg-accent px-4 text-sm font-bold text-ink-inverse active:bg-accent-pressed"
+              className="inline-flex h-9 items-center justify-center rounded-full bg-ink px-4 text-sm font-bold text-ink-inverse"
             >
               내 그룹으로 가기
             </Link>

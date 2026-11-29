@@ -10,7 +10,8 @@ import { ApiError, setUnauthorizedHandler } from '../api/client'
 import { useCurrentGroupId } from '../lib/useCurrentGroupId'
 import { AppHeader } from './AppHeader'
 import { Button } from './Button'
-import { Sidebar } from './Sidebar'
+import { RailNavTopProvider } from './RailNavTopProvider'
+import { Rail } from './Rail'
 import { Spinner } from './Spinner'
 import { TabBar } from './TabBar'
 
@@ -35,7 +36,7 @@ export function RequireAuth() {
     return (
       <main className="flex min-h-screen items-center justify-center">
         <p role="status" className="flex items-center gap-2 text-sm text-ink-sub">
-          <Spinner size={20} className="text-accent" />
+          <Spinner size={20} className="text-ink" />
           불러오는 중
         </p>
       </main>
@@ -63,29 +64,30 @@ export function RequireAuth() {
     )
   }
 
-  // 앱 틀(Figma 26:2553의 Panel, 폰은 v3/Header 30:720 + v3/TabBar 30:1348)
-  // - PC(md 이상): 연한 바탕 위의 둥근 큰 판(그림자는 Figma 그대로). 왼쪽은 흰 사이드바, 오른쪽은 본문.
-  //   틀은 화면 높이에 고정하고 본문(main)만 스크롤한다. 탭 줄은 없다.
-  // - 폰(md 미만): 위쪽 머리말(56px) + 본문. 문서 전체가 스크롤한다.
+  // 앱 틀(Figma V12: 현황판 69:7305, 폰은 v12/Header 74:682 + v12/TabBar 74:789)
+  // - PC(md 이상): 바깥 배경(bg/window-outer) + 여백 24px + 둥근 창(bg/page, 둥글기 32px, 그림자 없음).
+  //   창 왼쪽은 72px 레일(Rail), 오른쪽은 본문. 틀은 화면 높이에 고정하고 본문(main)만 스크롤한다. 탭 줄은 없다.
+  // - 폰(md 미만): 창 틀 없이 bg/page 바탕, 위쪽 줄(56px) + 본문. 문서 전체가 스크롤한다.
   //   그룹 안 화면(오늘 인증, 현황판)에서는 아래에 고정 탭 줄(64px + 아래 안전 영역)을 두고, 본문 아래를 그만큼 띄워
   //   마지막 내용이 탭 줄에 가리지 않게 한다. 내 그룹 화면에는 탭 줄이 없다.
   return (
-    <div className="flex min-h-screen flex-col md:h-dvh md:min-h-0 md:p-4">
+    <RailNavTopProvider>
+    <div className="flex min-h-screen flex-col md:h-dvh md:min-h-0 md:bg-outer md:p-6">
       <a
         href="#main"
         onClick={(event) => {
           event.preventDefault()
           document.getElementById('main')?.focus()
         }}
-        className="sr-only z-50 rounded-lg bg-surface px-4 py-2 text-sm font-bold text-accent focus:not-sr-only focus:fixed focus:top-4 focus:left-4"
+        className="sr-only z-50 rounded-lg bg-surface px-4 py-2 text-sm font-bold text-ink focus:not-sr-only focus:fixed focus:top-4 focus:left-4"
       >
         본문으로 건너뛰기
       </a>
       <div className="md:hidden">
         <AppHeader me={me.data} />
       </div>
-      <div className="flex flex-1 flex-col md:min-h-0 md:flex-row md:overflow-hidden md:rounded-3xl md:bg-panel md:shadow-panel">
-        <Sidebar me={me.data} className="hidden md:flex" />
+      <div className="flex flex-1 flex-col md:min-h-0 md:flex-row md:overflow-hidden md:rounded-window md:bg-page">
+        <Rail me={me.data} className="hidden md:flex" />
         <main
           id="main"
           tabIndex={-1}
@@ -98,5 +100,6 @@ export function RequireAuth() {
       </div>
       {groupId !== null && <TabBar groupId={groupId} className="md:hidden" />}
     </div>
+    </RailNavTopProvider>
   )
 }
