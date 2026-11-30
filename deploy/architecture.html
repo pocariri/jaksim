@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>작심내기 배포 구성도</title>
+<style>
+  :root {
+    --outer: #EDEEF3; --page: #F7F6FA; --card: #FFFFFF; --line: #DDDCE2;
+    --ink: #131317; --sub: #6F6E74; --lime: #F0FCA0; --sage: #CFE0D6;
+    --warn-bg: #F6E1DC; --warn: #B5533F;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--outer); color: var(--ink);
+    font-family: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    line-height: 1.6; -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 1120px; margin: 0 auto; }
+  h1 { font-size: 30px; margin: 0 0 4px; letter-spacing: -0.02em; }
+  h2 { font-size: 20px; margin: 0 0 16px; letter-spacing: -0.01em; }
+  p { margin: 0; }
+  .lead { color: var(--sub); margin-bottom: 28px; }
+  .card { background: var(--card); border-radius: 28px; padding: 28px; margin-bottom: 20px; }
+  code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.92em;
+         background: #EFEFEF; padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
+
+  /* ---------- 구성도 ---------- */
+  .diagram { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+  .stack { display: flex; flex-direction: column; align-items: center; }
+  .users { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .chip { background: var(--ink); color: #fff; border-radius: 999px; padding: 8px 18px; font-weight: 700; font-size: 14px; }
+  .chip.light { background: var(--card); color: var(--ink); border: 1.5px solid var(--ink); }
+  .arrow { display: flex; flex-direction: column; align-items: center; color: var(--sub); font-size: 13px; padding: 6px 0; text-align: center; }
+  .arrow::after { content: ""; width: 2px; height: 22px; background: var(--ink); margin-top: 4px; }
+  .arrow::before { content: ""; order: 3; border: 6px solid transparent; border-top-color: var(--ink); margin-bottom: -6px; }
+  .num { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; background: var(--lime); color: var(--ink);
+         font-weight: 700; font-size: 13px; align-items: center; justify-content: center; margin-right: 6px; flex: none; }
+  .box { width: 100%; border-radius: 22px; padding: 16px; position: relative; }
+  .box > .label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 12px; }
+  .box > .label b { font-size: 16px; }
+  .box > .label span { color: var(--sub); font-size: 13px; }
+  .aws    { background: var(--page); border: 1.5px dashed #B9B8C0; }
+  .vpc    { background: #fff; border: 2px solid var(--ink); }
+  .subnet { background: var(--sage); }
+  .ec2    { background: #fff; border: 2px solid var(--ink); }
+  .igw    { background: var(--ink); color: #fff; border-radius: 14px; padding: 10px 18px; font-weight: 700; font-size: 14px; text-align: center; }
+  .igw small { display: block; font-weight: 400; opacity: 0.75; font-size: 12px; }
+  .gate   { background: var(--warn-bg); color: var(--warn); border-radius: 12px; padding: 8px 12px; font-size: 13px; font-weight: 700; margin-bottom: 12px; }
+  .gate small { font-weight: 400; display: block; color: #7a4a3f; }
+  .containers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+  .ctr { background: var(--page); border-radius: 16px; padding: 12px; font-size: 13px; }
+  .ctr b { display: block; font-size: 15px; }
+  .ctr .port { display: inline-block; margin: 4px 0 6px; background: var(--lime); border-radius: 999px; padding: 1px 10px; font-weight: 700; font-size: 12px; }
+  .ctr .port.in { background: #EFEFEF; color: #545454; }
+  .ctr p { color: var(--sub); }
+  .flow { text-align: center; color: var(--sub); font-size: 12px; margin-top: 10px; }
+
+  .side { display: flex; flex-direction: column; gap: 16px; }
+  .note { background: var(--page); border-radius: 20px; padding: 18px; font-size: 14px; }
+  .note h3 { margin: 0 0 4px; font-size: 15px; }
+  .note .what { color: var(--sub); font-size: 13px; margin-bottom: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--sub); font-weight: 500; padding: 4px 0; border-bottom: 1px solid var(--line); }
+  td { padding: 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+
+  /* ---------- 아래 설명 ---------- */
+  .steps { display: grid; gap: 12px; padding: 0; margin: 0; list-style: none; }
+  .steps li { display: flex; gap: 6px; align-items: flex-start; }
+  .steps .num { margin-top: 2px; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .term { background: var(--page); border-radius: 18px; padding: 16px; font-size: 14px; }
+  .term b { font-size: 15px; }
+  .term .like { color: var(--sub); font-size: 13px; }
+  .term .mine { margin-top: 6px; font-size: 13px; }
+  .order { counter-reset: o; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0; list-style: none; }
+  .order li { counter-increment: o; background: var(--page); border-radius: 999px; padding: 6px 14px 6px 8px; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .order li::before { content: counter(o); width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+  .order li.me::before { background: var(--sub); }
+  .legend { color: var(--sub); font-size: 13px; margin-top: 12px; }
+
+  @media (max-width: 860px) {
+    .diagram { grid-template-columns: 1fr; }
+    .containers, .grid2 { grid-template-columns: 1fr; }
+    .card { padding: 20px; border-radius: 22px; }
+    h1 { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>작심내기 배포 구성도</h1>
+  <p class="lead">폰이나 PC에서 <code>http://52.79.68.135</code>를 열면, 요청이 아래 길을 따라 서버까지 들어간다.</p>
+
+  <section class="card">
+    <h2>전체 그림</h2>
+    <div class="diagram">
+      <div class="stack">
+        <div class="users">
+          <span class="chip">폰 (사진 인증)</span>
+          <span class="chip">PC (현황판)</span>
+          <span class="chip light">내 컴퓨터 (SSH 관리)</span>
+        </div>
+        <div class="arrow"><span><span class="num">1</span>인터넷으로 52.79.68.135에 접속</span></div>
+
+        <div class="box aws">
+          <div class="label"><b>AWS 서울 리전</b><span>ap-northeast-2</span></div>
+          <div class="stack">
+            <div class="igw"><span class="num">2</span>인터넷 게이트웨이 jaksim-igw<small>VPC와 인터넷을 잇는 문</small></div>
+            <div class="arrow"><span><span class="num">3</span>라우팅 테이블이 길을 알려 준다</span></div>
+
+            <div class="box vpc">
+              <div class="label"><b>VPC jaksim-vpc</b><span>80.80.0.0/16 · 내가 만든 전용 네트워크</span></div>
+              <div class="box subnet">
+                <div class="label"><b>퍼블릭 서브넷 jaksim-public-a</b><span>80.80.1.0/24 · 가용 영역 2a</span></div>
+                <div class="gate"><span class="num">4</span>보안 그룹 jaksim-web-sg (방화벽)
+                  <small>80번은 누구나 통과 · 22번은 내 IP만 통과 · 나머지는 모두 차단</small></div>
+                <div class="box ec2">
+                  <div class="label"><b>EC2 jaksim-server</b><span>t4g.small (Arm, 2GB) · 안쪽 주소 80.80.1.68 · 탄력적 IP 52.79.68.135</span></div>
+                  <div class="containers">
+                    <div class="ctr"><b><span class="num">5</span>Nginx</b><span class="port">80번 · 바깥에 열림</span>
+                      <p>React 화면을 내주고, <code>/api</code> 요청은 옆으로 넘긴다.</p></div>
+                    <div class="ctr"><b><span class="num">6</span>Spring Boot</b><span class="port in">8080 · 서버 안에서만</span>
+                      <p>로그인, 인증, 벌금 계산, 실시간 알림.</p></div>
+                    <div class="ctr"><b><span class="num">7</span>MySQL</b><span class="port in">3306 · 서버 안에서만</span>
+                      <p>계정, 그룹, 인증, 벌금 기록을 저장.</p></div>
+                  </div>
+                  <p class="flow">Docker Compose로 컨테이너 3개 · Nginx → Spring Boot → MySQL · 사진과 DB는 서버 디스크(볼륨 20GB)에 저장</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="side">
+        <div class="note">
+          <h3>라우팅 테이블 jaksim-public-rt</h3>
+          <p class="what">"어디로 가는 통신을 어느 문으로 보낼지" 적은 길 안내표. 서브넷에 연결돼 있다.</p>
+          <table>
+            <tr><th>목적지</th><th>보내는 곳</th></tr>
+            <tr><td><code>80.80.0.0/16</code></td><td>local (VPC 안에서 직접)</td></tr>
+            <tr><td><code>0.0.0.0/0</code></td><td>인터넷 게이트웨이</td></tr>
+          </table>
+          <p class="what" style="margin:10px 0 0">둘째 줄이 있어서 이 서브넷이 <b>퍼블릭</b> 서브넷이다. 이 줄이 없으면 프라이빗 서브넷이다.</p>
+        </div>
+        <div class="note">
+          <h3>보안 그룹 jaksim-web-sg</h3>
+          <p class="what">서버 앞의 방화벽. 적힌 것만 들어올 수 있다.</p>
+          <table>
+            <tr><th>포트</th><th>누가</th><th>용도</th></tr>
+            <tr><td>80</td><td>누구나</td><td>웹 접속</td></tr>
+            <tr><td>22</td><td>내 IP만</td><td>서버 관리(SSH)</td></tr>
+          </table>
+        </div>
+        <div class="note">
+          <h3>탄력적 IP jaksim-eip</h3>
+          <p class="what" style="margin:0">서버를 껐다 켜도 바뀌지 않는 고정 주소. 이 주소가 발표 때 여는 주소다.</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>요청이 들어오는 길</h2>
+    <ol class="steps">
+      <li><span class="num">1</span><p>폰에서 사진을 올리면 요청이 인터넷을 타고 <code>52.79.68.135</code>의 80번 포트로 간다.</p></li>
+      <li><span class="num">2</span><p><b>인터넷 게이트웨이</b>가 그 요청을 VPC 안으로 들여보낸다. 이때 바깥 주소 52.79.68.135를 서버의 안쪽 주소 80.80.1.68로 바꿔 준다.</p></li>
+      <li><span class="num">3</span><p><b>라우팅 테이블</b>은 서버의 대답이 나갈 길을 정한다. "VPC 밖(0.0.0.0/0)으로 가는 것은 인터넷 게이트웨이로"라는 줄이 있어서 대답이 인터넷으로 돌아간다.</p></li>
+      <li><span class="num">4</span><p><b>보안 그룹</b>이 포트를 검사한다. 80번이라 통과한다. 8080이나 3306으로 온 요청은 여기서 막힌다.</p></li>
+      <li><span class="num">5</span><p><b>Nginx</b>가 받는다. 화면 파일이면 직접 내주고, <code>/api/…</code>면 Spring Boot로 넘긴다. 운영자용 <code>/api/admin</code>은 404로 막는다.</p></li>
+      <li><span class="num">6</span><p><b>Spring Boot</b>가 로그인했는지 확인하고, 사진을 저장하고, 열려 있는 현황판에 "바뀌었다"는 신호(SSE)를 보낸다.</p></li>
+      <li><span class="num">7</span><p><b>MySQL</b>에 인증 기록이 저장된다. 매일 자정에는 Spring Boot가 이 기록을 읽어 벌금을 계산한다.</p></li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>각 부품을 한 줄로</h2>
+    <div class="grid2">
+      <div class="term"><b>VPC</b> <span class="like">· AWS 안에 울타리를 친 내 땅</span>
+        <p class="mine">주소 범위를 <code>80.80.0.0/16</code>으로 정했다. 80.80.으로 시작하는 주소 약 6만 5천 개를 쓸 수 있다.</p></div>
+      <div class="term"><b>서브넷</b> <span class="like">· 그 땅을 나눈 구역</span>
+        <p class="mine"><code>80.80.1.0/24</code>, 주소 256개짜리 구역 하나. 서버는 반드시 어느 서브넷 안에 놓인다.</p></div>
+      <div class="term"><b>인터넷 게이트웨이</b> <span class="like">· 울타리의 대문</span>
+        <p class="mine">만들기만 하면 안 되고 VPC에 연결해야 한다. VPC 하나에 하나만 붙는다.</p></div>
+      <div class="term"><b>라우팅 테이블</b> <span class="like">· 길 안내표</span>
+        <p class="mine">대문으로 가는 길(0.0.0.0/0)을 적고 서브넷에 연결해야 그 구역이 인터넷과 통한다.</p></div>
+      <div class="term"><b>보안 그룹</b> <span class="like">· 건물 현관의 경비</span>
+        <p class="mine">허용한 포트와 상대만 들여보낸다. 대답은 따로 적지 않아도 나간다.</p></div>
+      <div class="term"><b>EC2</b> <span class="like">· 빌린 컴퓨터</span>
+        <p class="mine"><code>t4g.small</code>, Amazon Linux 2023. 내 맥북과 같은 Arm이라 이미지를 그대로 올렸다.</p></div>
+      <div class="term"><b>탄력적 IP</b> <span class="like">· 바뀌지 않는 주소</span>
+        <p class="mine">기본 공개 주소는 서버를 껐다 켜면 바뀐다. 고정 주소를 따로 받아 서버에 붙였다.</p></div>
+      <div class="term"><b>Docker Compose</b> <span class="like">· 프로그램 세 개를 한 번에 띄우는 도구</span>
+        <p class="mine">맥북에서 만든 이미지를 파일로 옮겨 서버에서 띄웠다. 서버에서는 빌드하지 않는다.</p></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>만든 순서</h2>
+    <ol class="order">
+      <li>VPC</li><li>서브넷</li><li>인터넷 게이트웨이</li><li>라우팅 테이블</li><li>보안 그룹</li><li>EC2 + 키 페어</li><li>탄력적 IP</li>
+      <li class="me">Docker 설치 · 스왑 2GB</li><li class="me">이미지 옮기기</li><li class="me">컨테이너 띄우기</li>
+    </ol>
+    <p class="legend">검정 번호(1~7)는 AWS 콘솔에서 직접 만든 것, 회색 번호(8~10)는 서버에 접속해 명령으로 한 것이다. 지울 때는 거꾸로 지운다.</p>
+  </section>
+</main>
+</body>
+</html>
