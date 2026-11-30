@@ -30,7 +30,32 @@
 
 ## 화면
 
-화면 캡처는 `docs/screenshots/`에 둔다. (디자인을 손본 뒤 넣는다.)
+### 폰에서 올리면 현황판이 바로 바뀐다
+
+왼쪽은 방장이 PC로 보는 현황판, 오른쪽은 다른 구성원의 폰이다. 폰에서 사진을 올리면 현황판의 오늘 칸과
+"오늘 인증" 숫자가 새로고침 없이 바뀐다.
+
+![폰에서 인증 사진을 올리자 PC 현황판의 오늘 칸이 인증으로 바뀌는 모습](docs/screenshots/realtime.gif)
+
+### 방장이 반려하면 폰에 바로 알려 준다
+
+방장이 현황판에서 사진을 눌러 크게 보고 반려한다. 올린 사람의 폰에는 반려 안내와 "다시 올리기" 버튼이 바로 나타난다.
+
+![방장이 인증을 반려하자 현황판의 칸이 반려로 바뀌고 폰에 다시 올리기 안내가 나타나는 모습](docs/screenshots/reject.gif)
+
+### PC 현황판
+
+사람 × 날짜 표, 오늘 인증한 사람, 모인 기금, 순위, 정산 내역을 한 화면에 보여 준다.
+
+![PC 현황판 전체 화면](docs/screenshots/board.png)
+
+### 폰 화면
+
+| 로그인 | 오늘 인증 (올리기 전) | 오늘 인증 (올린 뒤) | 내 그룹 |
+|---|---|---|---|
+| <img src="docs/screenshots/phone-login.png" alt="폰 로그인 화면" width="200"> | <img src="docs/screenshots/phone-today-before.png" alt="폰 오늘 인증 화면, 사진을 올리기 전" width="200"> | <img src="docs/screenshots/phone-today-after.png" alt="폰 오늘 인증 화면, 사진을 올린 뒤" width="200"> | <img src="docs/screenshots/phone-groups.png" alt="폰 내 그룹 화면" width="200"> |
+
+화면은 시연용 데이터로 찍었다. 인증 사진은 견본 그림이다.
 
 ## 구성
 
@@ -109,7 +134,8 @@ cd frontend && npm run build && npm run lint      # 타입 검사, 빌드, 코�
 ```text
 backend/    Spring Boot 프로젝트
 frontend/   React 프로젝트
-deploy/     Docker Compose, Nginx 설정, 배포 절차
+deploy/     Docker Compose, Nginx 설정, 배포 구성도
+docs/       README에 넣은 화면 캡처
 specs/      명세, 구현 계획, 데이터 모델, API 약속, 화면 설계, 작업 목록
 ```
 
