@@ -4,7 +4,10 @@
 과제 조건(한성대 2026-2 클라우드 컴퓨팅)은 **직접 만든 VPC `80.80.0.0/16`(8반) 안의 EC2에 배포**하는 것이다.
 
 > 이 문서의 명령은 계획 단계의 약속이다. 실제로 실행하면서 달라진 곳은 이 문서를 고친다.
-> 아직 실행해 보지 않은 단계에는 **(미검증)** 을 붙였다.
+> 2026-11-30에 이 순서대로 배포했다. 네트워크와 서버(1, 2번)는 사장님이 AWS 콘솔에서 같은 값으로 직접 만들었고,
+> 서버 준비와 앱 올리기(3, 4번)는 아래 명령으로 실행했다. 1, 2번의 CLI 명령은 같은 일을 명령으로 할 때의 참고용이며 실행해 보지 않았다.
+>
+> **지금 떠 있는 주소: `http://52.79.68.135`** (인스턴스 `t4g.small`, 키 페어 `jaksim-key`)
 
 ## 구성
 
@@ -150,7 +153,7 @@ echo "INSTANCE=$INSTANCE_ID IP=$SERVER_IP"
 ssh -i ~/.ssh/jaksim-key.pem ec2-user@$SERVER_IP      # 접속 확인
 ```
 
-## 3. 서버 준비 (미검증)
+## 3. 서버 준비
 
 서버에 SSH로 접속해서 실행한다.
 
@@ -176,7 +179,7 @@ echo '/swapfile swap swap defaults 0 0' | sudo tee -a /etc/fstab
 sudo timedatectl set-timezone Asia/Seoul
 ```
 
-## 4. 앱 올리기 (미검증, T062에서 확정)
+## 4. 앱 올리기
 
 서버에서 빌드하지 않는다(메모리가 작아 실패하기 쉽다). 개발 컴퓨터에서 서버의 CPU 종류에 맞게 빌드해 옮긴다.
 
@@ -185,30 +188,29 @@ sudo timedatectl set-timezone Asia/Seoul
 PLATFORM=linux/arm64            # t3 계열이면 linux/amd64
 DOCKER_DEFAULT_PLATFORM=$PLATFORM docker compose -f deploy/docker-compose.yml build
 docker pull --platform $PLATFORM mysql:8.4
-docker save jaksim-backend jaksim-nginx mysql:8.4 | gzip > /tmp/jaksim-images.tar.gz
+docker save jaksim-backend jaksim-nginx mysql:8.4 | gzip -1 > /tmp/jaksim-images.tar.gz   # 약 400MB
 
 ssh -i ~/.ssh/jaksim-key.pem ec2-user@$SERVER_IP 'mkdir -p ~/jaksim/deploy'
 scp -i ~/.ssh/jaksim-key.pem /tmp/jaksim-images.tar.gz ec2-user@$SERVER_IP:~/jaksim/
-scp -i ~/.ssh/jaksim-key.pem deploy/docker-compose.yml ec2-user@$SERVER_IP:~/jaksim/deploy/
+scp -i ~/.ssh/jaksim-key.pem deploy/docker-compose.yml deploy/docker-compose.prod.yml ec2-user@$SERVER_IP:~/jaksim/deploy/
 ```
 
 ```bash
 # 서버에서
 cd ~/jaksim
-gunzip -c jaksim-images.tar.gz | docker load
+gunzip -c jaksim-images.tar.gz | docker load && rm jaksim-images.tar.gz
 
 # deploy/.env는 서버에서 직접 만든다. 로컬과 다른 새 값을 넣는다.
 # 필요한 이름: MYSQL_ROOT_PASSWORD, MYSQL_PASSWORD, ADMIN_KEY, DEMO_PASSWORD (deploy/.env.example 참고)
 vi deploy/.env && chmod 600 deploy/.env
 
-docker compose -f deploy/docker-compose.yml up -d --no-build
-docker compose -f deploy/docker-compose.yml ps
+docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.prod.yml up -d --no-build
+docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.prod.yml ps
 ```
 
-T062에서 정할 것:
-
-- JVM과 MySQL의 메모리 한도(서버용 설정).
-- `--no-build`로 띄울 때 서버에 소스 폴더가 없어도 되는지. 안 되면 서버용 compose 파일을 따로 둔다.
+- `deploy/docker-compose.prod.yml`은 서버에서만 덧붙이는 설정이다. Java 힙을 최대 512MB로, MySQL 버퍼를 256MB로 제한한다.
+- `--no-build`로 띄우면 서버에 소스 폴더가 없어도 옮겨 온 이미지로 뜬다.
+- 띄운 직후 메모리 사용: backend 약 355MB, mysql 약 230MB, nginx 약 8MB (서버 메모리 1.8GB, 스왑 2GB).
 
 **코드를 고친 뒤 다시 올릴 때**는 4번을 처음부터 다시 한다(mysql 이미지는 빼도 된다).
 DB와 사진은 볼륨에 남으므로 지워지지 않는다. 다만 서버가 재시작되면 모두 로그아웃된다.

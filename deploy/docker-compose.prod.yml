@@ -1,0 +1,22 @@
+# EC2 서버에서만 덧붙여 쓰는 설정. 메모리가 작은 서버(2GB급)에 맞춰 한도를 넣는다.
+#   서버에서 실행:
+#     docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.prod.yml up -d --no-build
+# 이미지는 개발 컴퓨터에서 빌드해 docker save / docker load 로 옮긴 것을 쓴다(서버에서 빌드하지 않는다).
+services:
+  mysql:
+    # command 는 통째로 바뀌므로 기본 설정의 옵션도 다시 적는다.
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+09:00
+      - --innodb-buffer-pool-size=256M
+      - --performance-schema=OFF
+
+  backend:
+    image: jaksim-backend
+    environment:
+      # Java 가 쓰는 힙 메모리의 최대치
+      JAVA_TOOL_OPTIONS: -Xmx512m
+
+  nginx:
+    image: jaksim-nginx
