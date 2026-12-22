@@ -31,3 +31,8 @@ frontend/dist/
 HANDOVER.md
 PRESENTATION.md
 deploy/README.md
+
+# 과제 보고서
+/REPORT.*
+/report_*.pdf
+~$*

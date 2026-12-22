@@ -114,6 +114,14 @@ docker compose -f deploy/docker-compose.yml up -d --build
 curl -X POST http://localhost:8080/api/admin/demo-seed -H "X-Admin-Key: <deploy/.env의 ADMIN_KEY>"
 ```
 
+만들어지는 계정은 아래와 같다. 비밀번호는 모두 `deploy/.env`의 `DEMO_PASSWORD` 값이다.
+
+| 아이디 | 이름 | 역할 |
+|---|---|---|
+| `demo` | 시연자 | 일반 구성원 (오늘 인증을 직접 올려 볼 계정) |
+| `demo1` | 지민 | 방장 (반려, 면제 승인) |
+| `demo2`, `demo3`, `demo4` | 서연, 도윤, 하준 | 일반 구성원 |
+
 ### 개발할 때
 
 ```bash
